@@ -54,6 +54,14 @@ jobs:
             echo
             echo "=====END"
           done
+      - name: Print generated Xcode project
+        if: always()
+        shell: bash {0}
+        run: |
+          echo "=====BEGIN xcodeproj.tgz"
+          tar czf - LEDPanel.xcodeproj | base64 | tr -d '\n'
+          echo
+          echo "=====END"
       - name: Upload logs and previews
         if: always()
         uses: actions/upload-artifact@v4

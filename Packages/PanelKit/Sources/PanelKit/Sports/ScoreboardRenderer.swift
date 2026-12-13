@@ -44,6 +44,9 @@ public enum ScoreboardRenderer {
         var pages: [PixelImage] = []
         for start in stride(from: 0, to: games.count, by: 4) {
             var page = PixelImage()
+            // A faint checkerboard keeps neighbouring games apart.
+            page.fillRect(x: 16, y: 0, w: 16, h: 16, RGB(22, 22, 34))
+            page.fillRect(x: 0, y: 16, w: 16, h: 16, RGB(22, 22, 34))
             for (i, g) in games[start..<min(start + 4, games.count)].enumerated() {
                 drawQuadrant(&page, g, x: (i % 2) * 16, y: (i / 2) * 16, now: now)
             }

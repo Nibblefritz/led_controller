@@ -48,10 +48,12 @@ extension PixelImage {
         for (px, py) in font.cells(s, x: x, y: y) { set(px, py, color) }
     }
 
-    /// Draws text centred horizontally on `centerX`.
+    /// Draws text centred horizontally on `centerX`, nudged inwards so it
+    /// never runs off the edge.
     public mutating func text(_ s: String, centerX: Int, y: Int, font: PixelFont = .small, color: RGB) {
         let w = font.width(of: s)
-        text(s, x: centerX - w / 2, y: y, font: font, color: color)
+        let x = max(0, min(width - w, centerX - w / 2))
+        text(s, x: x, y: y, font: font, color: color)
     }
 }
 
