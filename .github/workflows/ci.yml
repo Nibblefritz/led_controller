@@ -1,0 +1,61 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode
+        run: xcodebuild -version
+      - name: Test PanelKit and render previews
+        working-directory: Packages/PanelKit
+        env:
+          PREVIEW_DIR: ${{ github.workspace }}/previews
+        run: |
+          swift test 2>&1 | tee ../../test.log
+          exit ${PIPESTATUS[0]}
+      - name: Generate Xcode project
+        if: always()
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build Mac app
+        if: always()
+        run: |
+          xcodebuild -project LEDPanel.xcodeproj -scheme LEDPanelMac -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build > mac.log 2>&1
+          status=$?
+          grep -E "error:" mac.log | sort -u | head -80
+          tail -5 mac.log
+          exit $status
+      - name: Build iPhone app
+        if: always()
+        run: |
+          xcodebuild -project LEDPanel.xcodeproj -scheme LEDPanelPhone -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > ios.log 2>&1
+          status=$?
+          grep -E "error:" ios.log | sort -u | head -80
+          tail -5 ios.log
+          exit $status
+      - name: Upload logs and previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            previews
+            test.log
+            mac.log
+            ios.log
+          if-no-files-found: ignore
+      - name: Upload generated Xcode project
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodeproj
+          path: LEDPanel.xcodeproj
+          if-no-files-found: ignore

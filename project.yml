@@ -1,0 +1,74 @@
+name: LEDPanel
+options:
+  bundleIdPrefix: com.nibblefritz.ledpanel
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Set your team in Xcode (Signing & Capabilities) or here.
+    DEVELOPMENT_TEAM: ""
+packages:
+  PanelKit:
+    path: Packages/PanelKit
+targets:
+  LEDPanelMac:
+    type: application
+    platform: macOS
+    sources:
+      - Apps/Mac
+      - Apps/Shared
+    dependencies:
+      - package: PanelKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nibblefritz.ledpanel.mac
+        PRODUCT_NAME: LED Panel
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Apps/Mac/LEDPanelMac.entitlements
+    info:
+      path: Apps/Mac/Info.plist
+      properties:
+        CFBundleDisplayName: LED Panel
+        LSApplicationCategoryType: public.app-category.utilities
+        NSBluetoothAlwaysUsageDescription: The Mac drives your LED panel over Bluetooth.
+        NSLocalNetworkUsageDescription: Your iPhone finds this Mac on your Wi-Fi to hand the panel back and forth.
+        NSBonjourServices: [_ledpanel._tcp]
+  LEDPanelPhone:
+    type: application
+    platform: iOS
+    sources:
+      - Apps/iOS
+      - Apps/Shared
+    dependencies:
+      - package: PanelKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nibblefritz.ledpanel.ios
+        PRODUCT_NAME: LED Panel
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_ENTITLEMENTS: Apps/iOS/LEDPanelPhone.entitlements
+    info:
+      path: Apps/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: LED Panel
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSBluetoothAlwaysUsageDescription: The app sends pictures to your LED panel over Bluetooth.
+        NSLocalNetworkUsageDescription: The app finds your Mac on your Wi-Fi so they can take turns using the panel.
+        NSBonjourServices: [_ledpanel._tcp]
+        NSPhotoLibraryUsageDescription: Pick photos and GIFs to show on your LED panel.
+schemes:
+  LEDPanelMac:
+    build:
+      targets:
+        LEDPanelMac: all
+  LEDPanelPhone:
+    build:
+      targets:
+        LEDPanelPhone: all

@@ -1,0 +1,134 @@
+import Foundation
+
+/// What the panel should be showing.
+public enum PanelContent: Equatable, Sendable {
+    case off
+    case game(String)
+    case multiScore
+    case weather
+    case media(UUID)
+    /// The phone just sent something; leave it on screen.
+    case phoneHold
+}
+
+public struct SchedulerInput {
+    public var now: Date
+    public var settings: ControllerSettings
+    public var games: [Game]
+    /// A game picked by hand, which beats everything.
+    public var pickedGameID: String?
+    /// When each game was first seen as final, to keep the final score up a little while.
+    public var finalSeenAt: [String: Date]
+    public var phoneHoldUntil: Date?
+    public var mediaExists: (UUID) -> Bool
+    public var calendar: Calendar
+
+    public init(now: Date, settings: ControllerSettings, games: [Game], pickedGameID: String? = nil, finalSeenAt: [String: Date] = [:], phoneHoldUntil: Date? = nil, mediaExists: @escaping (UUID) -> Bool = { _ in true }, calendar: Calendar = .current) {
+        self.now = now
+        self.settings = settings
+        self.games = games
+        self.pickedGameID = pickedGameID
+        self.finalSeenAt = finalSeenAt
+        self.phoneHoldUntil = phoneHoldUntil
+        self.mediaExists = mediaExists
+        self.calendar = calendar
+    }
+}
+
+public struct SchedulerDecision: Equatable {
+    public var content: PanelContent
+    /// Plain-language reason, shown in the apps.
+    public var reason: String
+    /// True once a hand-picked game has finished and its final has been shown.
+    public var pickedGameExpired: Bool = false
+}
+
+/// Decides what to show. Highest first:
+/// 1. a game picked by hand, 2. a followed team's game (pregame, live, or a
+/// fresh final), 3. night mode (off), 4. something just sent from the phone,
+/// 5. the idle playlist.
+public enum Scheduler {
+    public static let finalLingers: TimeInterval = 15 * 60
+    public static let rotateLiveGamesEvery: TimeInterval = 20
+
+    public static func decide(_ input: SchedulerInput) -> SchedulerDecision {
+        let now = input.now
+
+        if let picked = input.pickedGameID {
+            if let g = input.games.first(where: { $0.id == picked }) {
+                let expired = g.state == .final && (input.finalSeenAt[g.id].map { now.timeIntervalSince($0) > finalLingers } ?? false)
+                if !expired { return SchedulerDecision(content: .game(g.id), reason: "Showing the game you picked: \(g.name)") }
+                return decideWithoutPick(input, pickedExpired: true)
+            }
+        }
+        return decideWithoutPick(input, pickedExpired: false)
+    }
+
+    static func decideWithoutPick(_ input: SchedulerInput, pickedExpired: Bool) -> SchedulerDecision {
+        let now = input.now
+        let s = input.settings
+        var d = decideCore(input, now: now, s: s)
+        d.pickedGameExpired = pickedExpired
+        return d
+    }
+
+    static func decideCore(_ input: SchedulerInput, now: Date, s: ControllerSettings) -> SchedulerDecision {
+        let followedGames = input.games.filter { g in
+            guard s.followedTeams.contains(where: { g.involves($0) }) else { return false }
+            switch g.state {
+            case .live: return true
+            case .pre: return g.date.timeIntervalSince(now) <= Double(s.pregameMinutes * 60) && g.date.timeIntervalSince(now) > -3 * 3600
+            case .final: return input.finalSeenAt[g.id].map { now.timeIntervalSince($0) <= finalLingers } ?? false
+            }
+        }
+        // Live games come first; several at once take turns.
+        let live = followedGames.filter { $0.state == .live }
+        let pool = live.isEmpty ? followedGames : live
+        if !pool.isEmpty {
+            let sorted = pool.sorted { $0.id < $1.id }
+            let slot = Int(now.timeIntervalSince1970 / rotateLiveGamesEvery) % sorted.count
+            let g = sorted[slot]
+            let what = g.state == .live ? "is playing" : (g.state == .pre ? "plays soon" : "just finished")
+            let team = s.followedTeams.first { g.involves($0) }?.name ?? "Your team"
+            return SchedulerDecision(content: .game(g.id), reason: "\(team) \(what)")
+        }
+
+        if s.nightMode.isActive(at: now, calendar: input.calendar) {
+            return SchedulerDecision(content: .off, reason: "Night mode")
+        }
+
+        if let until = input.phoneHoldUntil, until > now {
+            return SchedulerDecision(content: .phoneHold, reason: "Showing what you sent from your phone")
+        }
+
+        return playlistDecision(input, now: now, s: s)
+    }
+
+    static func playlistDecision(_ input: SchedulerInput, now: Date, s: ControllerSettings) -> SchedulerDecision {
+        let hasMultiGames = input.games.contains { g in
+            s.multiScoreLeagues.contains(g.league) && input.calendar.isDate(g.date, inSameDayAs: now)
+        }
+        let items = s.playlist.filter { item in
+            guard item.seconds > 0 else { return false }
+            switch item.kind {
+            case .weather: return true
+            case .multiScore: return hasMultiGames
+            case .media(let id): return input.mediaExists(id)
+            }
+        }
+        guard !items.isEmpty else { return SchedulerDecision(content: .weather, reason: "Weather (playlist is empty)") }
+        let total = items.reduce(0) { $0 + $1.seconds }
+        var t = Int(now.timeIntervalSince1970) % total
+        for item in items {
+            if t < item.seconds {
+                switch item.kind {
+                case .weather: return SchedulerDecision(content: .weather, reason: "Playlist: weather")
+                case .multiScore: return SchedulerDecision(content: .multiScore, reason: "Playlist: today's scores")
+                case .media(let id): return SchedulerDecision(content: .media(id), reason: "Playlist: saved picture")
+                }
+            }
+            t -= item.seconds
+        }
+        return SchedulerDecision(content: .weather, reason: "Playlist: weather")
+    }
+}

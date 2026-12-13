@@ -1,0 +1,566 @@
+import CoreLocation
+import PanelKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: Now showing
+
+struct NowShowingView: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 24) {
+                    LEDPreview(animation: controller.preview).frame(width: 320, height: 320)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(controller.decision.reason).font(.title2.weight(.semibold))
+                        ConnectionBadge()
+                        if let note = controller.lastUploadNote {
+                            Text(note).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let until = controller.phoneHoldUntil {
+                            Text("Holding the phone's picture until \(until.formatted(date: .omitted, time: .shortened))")
+                                .font(.callout)
+                        }
+                        if let err = controller.lastError {
+                            Label(err, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
+                        }
+                        HStack {
+                            Button("Refresh now") { controller.refreshNow() }
+                            if controller.phoneHoldUntil != nil {
+                                Button("Resume schedule") { controller.resumeSchedule() }
+                            }
+                            if controller.pickedGameID != nil {
+                                Button("Stop showing picked game") { controller.pick(nil) }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Now showing")
+    }
+}
+
+// MARK: Pictures
+
+struct PicturesView: View {
+    @EnvironmentObject var controller: PanelController
+    @State private var importing = false
+    @State private var editing: ConversionModel?
+    @State private var error: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Button {
+                        importing = true
+                    } label: {
+                        Label("Import photo or GIF…", systemImage: "square.and.arrow.down")
+                    }
+                    .controlSize(.large)
+                    if let error { Text(error).foregroundStyle(.orange) }
+                }
+                Text("Saved").font(.headline)
+                LibraryGrid(library: controller.library) { item, action in
+                    switch action {
+                    case .show:
+                        if let data = controller.library.data(for: item.id), let anim = try? ImageCodec.decodePanelGIF(data) {
+                            controller.sendNow(anim)
+                        }
+                    case .addToPlaylist:
+                        controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
+                    case .delete:
+                        controller.settings.playlist.removeAll { $0.kind == .media(item.id) }
+                        controller.library.remove(item.id)
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Pictures & GIFs")
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.image, .gif]) { result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let media = try ImageCodec.decode(try Data(contentsOf: url))
+                editing = ConversionModel(source: media, name: url.deletingPathExtension().lastPathComponent)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+        .sheet(item: $editing) { model in
+            MacEditorSheet(model: model)
+        }
+    }
+}
+
+extension ConversionModel: Identifiable {
+    nonisolated var id: ObjectIdentifier { ObjectIdentifier(self) }
+}
+
+struct MacEditorSheet: View {
+    @EnvironmentObject var controller: PanelController
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var model: ConversionModel
+    @State private var addToPlaylist = true
+    @State private var message: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(model.name).font(.title3.weight(.semibold))
+            ConvertEditor(model: model).frame(width: 520)
+            Toggle("Also add to the idle playlist", isOn: $addToPlaylist)
+            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+            HStack {
+                Button("Cancel") { dismiss() }
+                Spacer()
+                Button("Show now") {
+                    controller.sendNow(model.chosen)
+                }
+                Button("Save") { save() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(24)
+    }
+
+    private func save() {
+        do {
+            let encoded = try model.encoded(limit: controller.settings.gifByteLimit)
+            if !encoded.fits {
+                message = "This is too big for the panel even after shrinking. Try a shorter GIF."
+                return
+            }
+            let item = try controller.library.add(name: model.name, data: encoded.data, isAnimated: !encoded.animation.isStill)
+            if addToPlaylist {
+                controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
+            }
+            dismiss()
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+}
+
+enum LibraryAction { case show, addToPlaylist, delete }
+
+struct LibraryGrid: View {
+    @ObservedObject var library: MediaLibrary
+    var onAction: (MediaItem, LibraryAction) -> Void
+
+    var body: some View {
+        if library.items.isEmpty {
+            Text("Nothing saved yet.").foregroundStyle(.secondary)
+        } else {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 14)], spacing: 14) {
+                ForEach(library.items) { item in
+                    VStack(spacing: 4) {
+                        SavedPreview(data: library.data(for: item.id))
+                            .frame(width: 120, height: 120)
+                        Text(item.name).font(.caption).lineLimit(1)
+                    }
+                    .contextMenu {
+                        Button("Show now") { onAction(item, .show) }
+                        Button("Add to idle playlist") { onAction(item, .addToPlaylist) }
+                        Button("Delete", role: .destructive) { onAction(item, .delete) }
+                    }
+                    .onTapGesture(count: 2) { onAction(item, .show) }
+                }
+            }
+        }
+    }
+}
+
+struct SavedPreview: View {
+    let data: Data?
+    @State private var anim: PixelAnimation = .blank
+
+    var body: some View {
+        LEDPreview(animation: anim, dotGap: 0.1)
+            .task(id: data) {
+                if let data, let a = try? ImageCodec.decodePanelGIF(data) { anim = a }
+            }
+    }
+}
+
+// MARK: Sports
+
+struct SportsView: View {
+    @EnvironmentObject var controller: PanelController
+    @State private var league: League = .nhl
+    @State private var addingTeam: Team.ID?
+
+    var body: some View {
+        HSplitView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Teams you follow").font(.headline)
+                Text("When one of these plays, the panel switches to the game on its own.")
+                    .font(.caption).foregroundStyle(.secondary)
+                List {
+                    ForEach(controller.settings.followedTeams) { team in
+                        HStack {
+                            Text(team.abbreviation).font(.system(.body, design: .monospaced)).foregroundStyle(Color(team.displayColor))
+                            Text(team.name)
+                            Spacer()
+                            Text(team.league.title).font(.caption).foregroundStyle(.secondary)
+                            Button {
+                                controller.settings.followedTeams.removeAll { $0.id == team.id }
+                            } label: {
+                                Image(systemName: "minus.circle")
+                            }
+                            .buttonStyle(.borderless)
+                            .help("Stop following")
+                        }
+                    }
+                }
+                .frame(minHeight: 140)
+                HStack {
+                    Picker("Add", selection: $addingTeam) {
+                        Text("Add a \(league.title) team…").tag(Team.ID?.none)
+                        ForEach(controller.teams[league] ?? []) { t in
+                            Text(t.name).tag(Team.ID?.some(t.id))
+                        }
+                    }
+                    .onChange(of: addingTeam) { _, id in
+                        guard let id, let t = controller.teams[league]?.first(where: { $0.id == id }) else { return }
+                        if !controller.settings.followedTeams.contains(t) { controller.settings.followedTeams.append(t) }
+                        addingTeam = nil
+                    }
+                }
+            }
+            .padding()
+            .frame(minWidth: 280)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Picker("League", selection: $league) {
+                    ForEach(League.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                List(controller.games[league] ?? []) { g in
+                    GameRow(game: g, picked: controller.pickedGameID == g.id) {
+                        controller.pick(controller.pickedGameID == g.id ? nil : g)
+                    }
+                }
+                .overlay {
+                    if (controller.games[league] ?? []).isEmpty {
+                        Text("No games loaded for \(league.title) yet.").foregroundStyle(.secondary)
+                    }
+                }
+                Text("Picking a game overrides everything until it ends (or you pick none).")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding()
+            .frame(minWidth: 360)
+            .task(id: league) { await controller.fetchGames(league) }
+        }
+        .navigationTitle("Sports")
+        .task { await controller.loadTeamsIfNeeded() }
+    }
+}
+
+struct GameRow: View {
+    let game: Game
+    let picked: Bool
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(game.away.team.abbreviation) \(game.away.score.map(String.init) ?? "")  @  \(game.home.team.abbreviation) \(game.home.score.map(String.init) ?? "")")
+                    .font(.system(.body, design: .monospaced))
+                Text(game.statusLine()).font(.caption).foregroundStyle(game.state == .live ? .red : .secondary)
+            }
+            Spacer()
+            Button(picked ? "Showing" : "Show on panel", action: action)
+                .buttonStyle(.bordered)
+                .tint(picked ? .green : nil)
+        }
+    }
+}
+
+extension Color {
+    init(_ rgb: RGB) {
+        self.init(red: Double(rgb.r) / 255, green: Double(rgb.g) / 255, blue: Double(rgb.b) / 255)
+    }
+}
+
+// MARK: Playlist
+
+struct PlaylistView: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("When no followed team is playing and night mode is off, the panel cycles through these.")
+                .foregroundStyle(.secondary)
+            List {
+                ForEach($controller.settings.playlist) { $item in
+                    HStack {
+                        Image(systemName: icon(item.kind))
+                        Text(title(item.kind))
+                        Spacer()
+                        Stepper("\(item.seconds) s", value: $item.seconds, in: 5...600, step: 5)
+                            .frame(width: 140)
+                    }
+                }
+                .onMove { controller.settings.playlist.move(fromOffsets: $0, toOffset: $1) }
+                .onDelete { controller.settings.playlist.remove(atOffsets: $0) }
+            }
+            HStack {
+                Button("Add weather") { controller.settings.playlist.append(PlaylistItem(kind: .weather, seconds: 60)) }
+                Button("Add today's scores") { controller.settings.playlist.append(PlaylistItem(kind: .multiScore, seconds: 40)) }
+                Menu("Add saved picture") {
+                    ForEach(controller.library.items) { item in
+                        Button(item.name) {
+                            controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
+                        }
+                    }
+                }
+                .fixedSize()
+            }
+            Text("Drag to reorder. Select and press Delete to remove. Today's scores are skipped when there are no games.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(24)
+        .navigationTitle("Idle playlist")
+    }
+
+    func icon(_ k: PlaylistKind) -> String {
+        switch k {
+        case .weather: return "cloud.sun"
+        case .multiScore: return "square.grid.2x2"
+        case .media: return "photo"
+        }
+    }
+
+    func title(_ k: PlaylistKind) -> String {
+        switch k {
+        case .weather: return "Weather"
+        case .multiScore: return "Today's scores (4 at a time)"
+        case .media(let id): return controller.library.items.first { $0.id == id }?.name ?? "Missing picture"
+        }
+    }
+}
+
+// MARK: Weather
+
+struct WeatherSettingsView: View {
+    @EnvironmentObject var controller: PanelController
+    @State private var query = ""
+    @State private var searching = false
+    @State private var message: String?
+    @State private var demo: SkyCondition?
+    @State private var demoTemp: Double = 72
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 24) {
+                    LEDPreview(animation: previewAnimation).frame(width: 260, height: 260)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let w = controller.weather {
+                            Text("\(Int((controller.settings.temperatureUnit == .fahrenheit ? w.temperatureF : w.temperatureC).rounded()))\(controller.settings.temperatureUnit.symbol), \(w.condition.title)")
+                                .font(.title2.weight(.semibold))
+                            Text("\(controller.settings.location.name) · from \(w.source) at \(w.fetchedAt.formatted(date: .omitted, time: .shortened))")
+                                .font(.caption).foregroundStyle(.secondary)
+                            if w.source == "Apple Weather" {
+                                Link(" Weather", destination: URL(string: "https://weatherkit.apple.com/legal-attribution.html")!).font(.caption)
+                            }
+                        } else {
+                            Text("Loading weather…").foregroundStyle(.secondary)
+                        }
+                        Picker("Units", selection: $controller.settings.temperatureUnit) {
+                            Text("°F").tag(TemperatureUnit.fahrenheit)
+                            Text("°C").tag(TemperatureUnit.celsius)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 140)
+                    }
+                }
+
+                Text("Home location").font(.headline)
+                HStack {
+                    TextField("City or ZIP code", text: $query).frame(width: 260).onSubmit(search)
+                    Button("Set", action: search).disabled(query.isEmpty || searching)
+                    if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+                }
+
+                Text("Try every scene").font(.headline)
+                HStack {
+                    Picker("Scene", selection: $demo) {
+                        Text("Live weather").tag(SkyCondition?.none)
+                        ForEach(SkyCondition.allCases, id: \.self) { Text($0.title).tag(SkyCondition?.some($0)) }
+                    }
+                    .frame(width: 220)
+                    Slider(value: $demoTemp, in: -10...105) { Text("Temp") }.frame(width: 200)
+                    Text("\(Int(demoTemp))°F")
+                    if demo != nil {
+                        Button("Show on panel") { controller.sendNow(previewAnimation) }
+                    }
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Weather")
+    }
+
+    var previewAnimation: PixelAnimation {
+        if let demo {
+            let w = WeatherSnapshot(condition: demo, temperatureC: (demoTemp - 32) * 5 / 9, isDaylight: (7..<19).contains(Calendar.current.component(.hour, from: Date())))
+            return WeatherScene.render(w, unit: controller.settings.temperatureUnit)
+        }
+        guard let w = controller.weather else { return .blank }
+        return WeatherScene.render(w, unit: controller.settings.temperatureUnit)
+    }
+
+    func search() {
+        searching = true
+        CLGeocoder().geocodeAddressString(query) { places, error in
+            searching = false
+            guard let p = places?.first, let loc = p.location else {
+                message = "Couldn't find \"\(query)\"."
+                return
+            }
+            let name = [p.locality, p.administrativeArea].compactMap { $0 }.joined(separator: ", ")
+            controller.settings.location = HomeLocation(name: name.isEmpty ? query : name, latitude: loc.coordinate.latitude, longitude: loc.coordinate.longitude)
+            message = "Set to \(controller.settings.location.name)."
+            controller.refreshNow()
+        }
+    }
+}
+
+// MARK: Schedule
+
+struct ScheduleView: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        Form {
+            Section("Night mode") {
+                Toggle("Turn the panel off at night", isOn: $controller.settings.nightMode.enabled)
+                DatePicker("Off at", selection: minutes($controller.settings.nightMode.startMinute), displayedComponents: .hourAndMinute)
+                DatePicker("On at", selection: minutes($controller.settings.nightMode.endMinute), displayedComponents: .hourAndMinute)
+                Text("A live game for a team you follow (or a game you picked) keeps the panel on until the final.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("Priorities") {
+                Stepper("Keep a picture sent from the phone up for \(controller.settings.phoneHoldMinutes) min",
+                        value: $controller.settings.phoneHoldMinutes, in: 5...480, step: 5)
+                Stepper("Show a followed team's game \(controller.settings.pregameMinutes) min before it starts",
+                        value: $controller.settings.pregameMinutes, in: 0...180, step: 5)
+                Toggle("Celebrate when a followed team scores", isOn: $controller.settings.celebrations)
+            }
+            Section("Today's scores view") {
+                ForEach(League.allCases) { l in
+                    Toggle(l.title, isOn: Binding(
+                        get: { controller.settings.multiScoreLeagues.contains(l) },
+                        set: { on in
+                            controller.settings.multiScoreLeagues.removeAll { $0 == l }
+                            if on { controller.settings.multiScoreLeagues.append(l) }
+                        }
+                    ))
+                }
+                Text("College football shows ranked teams and the teams you follow.").font(.caption).foregroundStyle(.secondary)
+            }
+            Section("This Mac") {
+                Toggle("Keep the Mac awake so scores keep updating", isOn: $controller.settings.keepMacAwake)
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Schedule")
+    }
+
+    func minutes(_ b: Binding<Int>) -> Binding<Date> {
+        Binding(
+            get: { Calendar.current.date(bySettingHour: b.wrappedValue / 60, minute: b.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
+            set: { d in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                b.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            }
+        )
+    }
+}
+
+// MARK: Panel
+
+struct PanelView: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        PanelViewInner(link: controller.link)
+    }
+}
+
+struct PanelViewInner: View {
+    @EnvironmentObject var controller: PanelController
+    @ObservedObject var link: PanelLink
+    @State private var testing = false
+
+    var body: some View {
+        Form {
+            Section("Connection") {
+                ConnectionBadge()
+                if let info = link.deviceInfo {
+                    Text("Panel reports \(info.width)×\(info.height) (type \(info.deviceType))").font(.caption)
+                }
+                if let p = link.uploadProgress {
+                    ProgressView(value: p) { Text("Uploading") }
+                }
+                HStack {
+                    Button(link.state == .scanning ? "Stop looking" : "Look for panels") {
+                        link.state == .scanning ? link.stopScan() : link.startScan()
+                    }
+                    if link.state == .connected {
+                        Button("Disconnect") { Task { await link.disconnect() } }
+                    }
+                }
+                ForEach(link.discovered) { p in
+                    HStack {
+                        Text(p.name)
+                        Text("\(p.rssi) dBm").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Use this panel") { Task { try? await link.connect(id: p.id) } }
+                    }
+                }
+            }
+            Section("Display") {
+                HStack {
+                    Text("Brightness")
+                    Slider(value: Binding(get: { Double(controller.settings.brightness) }, set: { controller.settings.brightness = Int($0) }), in: 5...100) { editing in
+                        if !editing { controller.applyBrightness() }
+                    }
+                    Text("\(controller.settings.brightness)%").monospacedDigit().frame(width: 44)
+                }
+            }
+            Section("Tests") {
+                Text(controller.settings.measuredGIFLimit.map { "Largest GIF the panel accepted: \($0 / 1024) KB" }
+                     ?? "GIF size limit not measured yet; using 200 KB.")
+                HStack {
+                    Button("Measure GIF size limit") {
+                        testing = true
+                        Task { await controller.measureGIFLimit(); testing = false }
+                    }
+                    Button("Test live drawing speed") {
+                        testing = true
+                        Task { await controller.measureStreaming(); testing = false }
+                    }
+                    if testing { ProgressView().controlSize(.small) }
+                }
+                .disabled(testing)
+                ForEach(Array(controller.diagnosticsLog.enumerated()), id: \.offset) { _, line in
+                    Text(line).font(.system(.caption, design: .monospaced))
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Panel")
+    }
+}
