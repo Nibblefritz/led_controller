@@ -16,6 +16,12 @@ final class PreviewRenderTests: XCTestCase {
 
     func write(_ anim: PixelAnimation, _ name: String, scale: Int = 10) throws {
         guard let dir else { return }
+        if !anim.isStill {
+            // A strip of sample frames, easier to review than a GIF.
+            let picks = stride(from: 0, to: anim.frames.count, by: max(1, anim.frames.count / 6)).prefix(6).map { anim.frames[$0] }
+            let strip = sheet(Array(picks), columns: picks.count)
+            try ImageCodec.encodePNG(strip.upscaled(4)).write(to: dir.appendingPathComponent(name + "-frames.png"))
+        }
         let big = anim.mapFrames { $0.upscaled(scale) }
         let data = anim.isStill ? try ImageCodec.encodePNG(big.frames[0]) : try ImageCodec.encodeGIF(big)
         try data.write(to: dir.appendingPathComponent(name + (anim.isStill ? ".png" : ".gif")))

@@ -27,6 +27,7 @@ jobs:
           xcodegen generate
       - name: Build Mac app
         if: always()
+        shell: bash {0}
         run: |
           xcodebuild -project LEDPanel.xcodeproj -scheme LEDPanelMac -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build > mac.log 2>&1
           status=$?
@@ -35,12 +36,24 @@ jobs:
           exit $status
       - name: Build iPhone app
         if: always()
+        shell: bash {0}
         run: |
           xcodebuild -project LEDPanel.xcodeproj -scheme LEDPanelPhone -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > ios.log 2>&1
           status=$?
           grep -E "error:" ios.log | sort -u | head -80
           tail -5 ios.log
           exit $status
+      - name: Print preview sheets
+        if: always()
+        shell: bash {0}
+        run: |
+          for f in previews/*-sheet.png previews/*-frames.png; do
+            [ -f "$f" ] || continue
+            echo "=====BEGIN $(basename "$f")"
+            base64 -i "$f" | tr -d '\n'
+            echo
+            echo "=====END"
+          done
       - name: Upload logs and previews
         if: always()
         uses: actions/upload-artifact@v4
