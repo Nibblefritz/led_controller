@@ -41,6 +41,12 @@ public struct SchedulerDecision: Equatable {
     public var reason: String
     /// True once a hand-picked game has finished and its final has been shown.
     public var pickedGameExpired: Bool = false
+
+    public init(content: PanelContent, reason: String, pickedGameExpired: Bool = false) {
+        self.content = content
+        self.reason = reason
+        self.pickedGameExpired = pickedGameExpired
+    }
 }
 
 /// Decides what to show. Highest first:

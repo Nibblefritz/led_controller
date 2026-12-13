@@ -51,7 +51,7 @@ public struct Team: Codable, Hashable, Identifiable, Sendable {
     public var displayColor: RGB {
         let primary = color.flatMap(RGB.init(hex:))
         let alternate = alternateColor.flatMap(RGB.init(hex:))
-        if let p = primary, p.maxChannel >= 90, !p.isGrayish { return p.ledVisible() }
+        if let p = primary, p.maxChannel >= 100, !p.isGrayish { return p.ledVisible() }
         if let a = alternate, a.maxChannel >= 90 { return a.ledVisible() }
         return (primary ?? alternate ?? .white).ledVisible()
     }

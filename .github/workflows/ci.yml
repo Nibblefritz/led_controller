@@ -47,7 +47,7 @@ jobs:
         if: always()
         shell: bash {0}
         run: |
-          for f in previews/*-sheet.png previews/*-frames.png; do
+          for f in previews/*.png; do
             [ -f "$f" ] || continue
             echo "=====BEGIN $(basename "$f")"
             base64 -i "$f" | tr -d '\n'
