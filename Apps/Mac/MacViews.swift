@@ -66,14 +66,16 @@ struct PicturesView: View {
                     if let error { Text(error).foregroundStyle(.orange) }
                 }
                 Text("Saved").font(.headline)
-                LibraryGrid(library: controller.library) { item, action in
+                Text("Switch on the ones you want in the idle rotation.")
+                    .font(.caption).foregroundStyle(.secondary)
+                LibraryGrid(library: controller.library, inRotation: { item in
+                    Binding(get: { controller.isInRotation(item.id) }, set: { controller.setInRotation(item, $0) })
+                }) { item, action in
                     switch action {
                     case .show:
                         if let data = controller.library.data(for: item.id), let anim = try? ImageCodec.decodePanelGIF(data) {
                             controller.sendNow(anim)
                         }
-                    case .addToPlaylist:
-                        controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
                     case .delete:
                         controller.settings.playlist.removeAll { $0.kind == .media(item.id) }
                         controller.library.remove(item.id)
@@ -110,14 +112,14 @@ struct MacEditorSheet: View {
     @EnvironmentObject var controller: PanelController
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: ConversionModel
-    @State private var addToPlaylist = true
     @State private var message: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.name).font(.title3.weight(.semibold))
             ConvertEditor(model: model).frame(width: 520)
-            Toggle("Also add to the idle playlist", isOn: $addToPlaylist)
+            Text("Saved pictures stay out of the idle rotation until you switch them on.")
+                .font(.caption).foregroundStyle(.secondary)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
             HStack {
                 Button("Cancel") { dismiss() }
@@ -138,10 +140,7 @@ struct MacEditorSheet: View {
                 message = "This is too big for the panel even after shrinking. Try a shorter GIF."
                 return
             }
-            let item = try controller.library.add(name: model.name, data: encoded.data, isAnimated: !encoded.animation.isStill)
-            if addToPlaylist {
-                controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
-            }
+            try controller.library.add(name: model.name, data: encoded.data, isAnimated: !encoded.animation.isStill)
             dismiss()
         } catch {
             message = error.localizedDescription
@@ -149,10 +148,11 @@ struct MacEditorSheet: View {
     }
 }
 
-enum LibraryAction { case show, addToPlaylist, delete }
+enum LibraryAction { case show, delete }
 
 struct LibraryGrid: View {
     @ObservedObject var library: MediaLibrary
+    var inRotation: (MediaItem) -> Binding<Bool>
     var onAction: (MediaItem, LibraryAction) -> Void
 
     var body: some View {
@@ -165,10 +165,13 @@ struct LibraryGrid: View {
                         SavedPreview(data: library.data(for: item.id))
                             .frame(width: 120, height: 120)
                         Text(item.name).font(.caption).lineLimit(1)
+                        Toggle("In rotation", isOn: inRotation(item))
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .font(.caption2)
                     }
                     .contextMenu {
                         Button("Show now") { onAction(item, .show) }
-                        Button("Add to idle playlist") { onAction(item, .addToPlaylist) }
                         Button("Delete", role: .destructive) { onAction(item, .delete) }
                     }
                     .onTapGesture(count: 2) { onAction(item, .show) }

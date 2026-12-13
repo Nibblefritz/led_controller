@@ -18,7 +18,7 @@ iPixel Color panel), replacing the stock iPixel Color app.
   touchdowns by your teams get a short celebration.
 - **Schedule** (on the Mac): picked game, then followed team's game, then
   night mode (panel off), then something just sent from the phone, then an idle
-  playlist of weather, scores and saved pictures. A live game keeps the panel
+  playlist of weather, scores and the saved pictures you switch on. A live game keeps the panel
   on past night mode until the final.
 
 The Mac is the always-on driver. The phone sends things straight to the panel:

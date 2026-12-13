@@ -316,6 +316,16 @@ final class PanelController: ObservableObject {
         Task { await tick() }
     }
 
+    /// Whether a saved picture is part of the idle rotation.
+    func isInRotation(_ id: UUID) -> Bool {
+        settings.playlist.contains { $0.kind == .media(id) }
+    }
+
+    func setInRotation(_ item: MediaItem, _ on: Bool) {
+        settings.playlist.removeAll { $0.kind == .media(item.id) }
+        if on { settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20)) }
+    }
+
     func resumeSchedule() {
         phoneHoldUntil = nil
         lastUploaded = nil
@@ -371,10 +381,9 @@ final class PanelController: ObservableObject {
             lastUploaded = nil
             Task { await tick() }
             return .status(status)
-        case .addToPlaylist(let name, let data, let animated, let seconds):
+        case .saveToMac(let name, let data, let animated):
             do {
-                let item = try library.add(name: name, data: data, isAnimated: animated)
-                settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: seconds))
+                try library.add(name: name, data: data, isAnimated: animated)
                 return .ok
             } catch {
                 return .failure(error.localizedDescription)

@@ -124,8 +124,8 @@ struct SendBar: View {
                 }
                 .disabled(saved)
                 if sender.remote.isMacAvailable {
-                    Button("Add to Mac playlist") {
-                        Task { await sender.addToMacPlaylist(name: model.name, anim: model.chosen) }
+                    Button("Save to Mac") {
+                        Task { await sender.saveToMac(name: model.name, anim: model.chosen) }
                     }
                 }
             }
@@ -194,7 +194,7 @@ struct SavedCell: View {
         Menu {
             Button("Send to panel") { Task { await sender.send(anim) } }
             if sender.remote.isMacAvailable {
-                Button("Add to Mac playlist") { Task { await sender.addToMacPlaylist(name: item.name, anim: anim) } }
+                Button("Save to Mac") { Task { await sender.saveToMac(name: item.name, anim: anim) } }
             }
             Button("Delete", role: .destructive) { sender.library.remove(item.id) }
         } label: {

@@ -89,11 +89,13 @@ final class PhoneSender: ObservableObject {
         return false
     }
 
-    func addToMacPlaylist(name: String, anim: PixelAnimation) async {
+    /// Copies a picture to the Mac's library. Whether it joins the idle
+    /// rotation is switched on the Mac.
+    func saveToMac(name: String, anim: PixelAnimation) async {
         do {
             let encoded = try GIFBudget.encode(anim, maxBytes: gifLimit)
-            let reply = try await remote.request(.addToPlaylist(name: name, data: encoded.data, isAnimated: !encoded.animation.isStill, seconds: encoded.animation.isStill ? 20 : 30), timeout: 20)
-            lastResult = reply == .ok ? "Added to the Mac's idle playlist." : "The Mac couldn't add it."
+            let reply = try await remote.request(.saveToMac(name: name, data: encoded.data, isAnimated: !encoded.animation.isStill), timeout: 20)
+            lastResult = reply == .ok ? "Saved on the Mac. Switch it on there to add it to the rotation." : "The Mac couldn't save it."
         } catch {
             lastResult = "Couldn't reach the Mac: \(error.localizedDescription)"
         }

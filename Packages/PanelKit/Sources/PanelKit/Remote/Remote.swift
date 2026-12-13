@@ -36,8 +36,9 @@ public enum RemoteMessage: Codable, Equatable, Sendable {
     case resumeSchedule
     /// Phone → Mac: show this game (nil clears the pick).
     case pickGame(String?)
-    /// Phone → Mac: save a converted picture to the Mac's playlist.
-    case addToPlaylist(name: String, data: Data, isAnimated: Bool, seconds: Int)
+    /// Phone → Mac: save a converted picture in the Mac's library. It joins
+    /// the idle rotation only when switched on there.
+    case saveToMac(name: String, data: Data, isAnimated: Bool)
     case getStatus
     case status(RemoteStatus)
     case ok
