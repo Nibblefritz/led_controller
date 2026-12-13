@@ -29,8 +29,9 @@ back. The Mac keeps the phone's picture up for an hour (adjustable).
 
 You need Xcode 16 or newer.
 
-1. Open `LEDPanel.xcodeproj`. (If it isn't there, run `brew install xcodegen`
-   and then `xcodegen generate` in this folder; `project.yml` describes it.)
+1. Open `LEDPanel.xcodeproj`. (It is generated from `project.yml`; after
+   changing that file, run `brew install xcodegen` once and then
+   `xcodegen generate`.)
 2. For each of the two targets, **LEDPanelMac** and **LEDPanelPhone**, open
    *Signing & Capabilities* and choose your team. Change the bundle identifiers
    if Xcode says they're taken.

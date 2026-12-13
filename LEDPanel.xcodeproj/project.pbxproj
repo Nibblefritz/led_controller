@@ -1,0 +1,488 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0680FB0EA16E7406644B7144 /* PanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05ACE1C4458A3167D0C292E0 /* PanelController.swift */; };
+		0E14562876F83DF020E0E1DD /* PanelKit in Frameworks */ = {isa = PBXBuildFile; productRef = DE0E2A39B9A6B53FE3676B19 /* PanelKit */; };
+		2CD25C110430AAA26CED46AF /* PanelKit in Frameworks */ = {isa = PBXBuildFile; productRef = 61561410548D58A0DF1A105B /* PanelKit */; };
+		31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DC0CFEA5C80770FE531499 /* PhoneApp.swift */; };
+		45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
+		64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
+		8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
+		918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54779D919026BF8D8613D24C /* PhoneSender.swift */; };
+		AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A95B6F5084FE05EA3B5951 /* MacViews.swift */; };
+		B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
+		F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E7E97E234C3E67E0C8720F8 /* MacApp.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		03A95B6F5084FE05EA3B5951 /* MacViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacViews.swift; sourceTree = "<group>"; };
+		05ACE1C4458A3167D0C292E0 /* PanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelController.swift; sourceTree = "<group>"; };
+		20DC0CFEA5C80770FE531499 /* PhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneApp.swift; sourceTree = "<group>"; };
+		216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LEDPanelMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		54779D919026BF8D8613D24C /* PhoneSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSender.swift; sourceTree = "<group>"; };
+		6C9B6E87C0E05842CD146BF4 /* PanelKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PanelKit; path = Packages/PanelKit; sourceTree = SOURCE_ROOT; };
+		6E7E97E234C3E67E0C8720F8 /* MacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApp.swift; sourceTree = "<group>"; };
+		75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LEDPanelPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		85C33215B4D7478B09D02E53 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		900707BB273455073FA07666 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		99AB80BE486B316AD5538155 /* LEDPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDPreview.swift; sourceTree = "<group>"; };
+		D53CF3DA535DD8720ADDBCCD /* LEDPanelPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelPhone.entitlements; sourceTree = "<group>"; };
+		D57D071965501416E456455A /* LEDPanelMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelMac.entitlements; sourceTree = "<group>"; };
+		D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertEditor.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5F846247E94BA5A44481F7AC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0E14562876F83DF020E0E1DD /* PanelKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1D79908F8AEF8593A3E1F1F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2CD25C110430AAA26CED46AF /* PanelKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		04C382319A8BFA7F8A40B6F5 /* Apps */ = {
+			isa = PBXGroup;
+			children = (
+				E6657AFEBF9B4CB5FA4A4D87 /* iOS */,
+				2591922889AA50390A7B181D /* Mac */,
+				A1653250898685297CEC34D8 /* Shared */,
+			);
+			path = Apps;
+			sourceTree = "<group>";
+		};
+		2591922889AA50390A7B181D /* Mac */ = {
+			isa = PBXGroup;
+			children = (
+				85C33215B4D7478B09D02E53 /* Info.plist */,
+				D57D071965501416E456455A /* LEDPanelMac.entitlements */,
+				6E7E97E234C3E67E0C8720F8 /* MacApp.swift */,
+				03A95B6F5084FE05EA3B5951 /* MacViews.swift */,
+				05ACE1C4458A3167D0C292E0 /* PanelController.swift */,
+			);
+			path = Mac;
+			sourceTree = "<group>";
+		};
+		310FE48DEE2C80DD21A0BDC3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */,
+				75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		902F5B328286B47CF86797A8 = {
+			isa = PBXGroup;
+			children = (
+				04C382319A8BFA7F8A40B6F5 /* Apps */,
+				C60AE6913C8992C48D94A68C /* Packages */,
+				310FE48DEE2C80DD21A0BDC3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A1653250898685297CEC34D8 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */,
+				99AB80BE486B316AD5538155 /* LEDPreview.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C60AE6913C8992C48D94A68C /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				6C9B6E87C0E05842CD146BF4 /* PanelKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		E6657AFEBF9B4CB5FA4A4D87 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				900707BB273455073FA07666 /* Info.plist */,
+				D53CF3DA535DD8720ADDBCCD /* LEDPanelPhone.entitlements */,
+				20DC0CFEA5C80770FE531499 /* PhoneApp.swift */,
+				54779D919026BF8D8613D24C /* PhoneSender.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C971DA4E8FD2CE207433A0E5 /* LEDPanelMac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 47735758439CFE1DE6660903 /* Build configuration list for PBXNativeTarget "LEDPanelMac" */;
+			buildPhases = (
+				7F369B514C7FE602097458D7 /* Sources */,
+				C1D79908F8AEF8593A3E1F1F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LEDPanelMac;
+			packageProductDependencies = (
+				61561410548D58A0DF1A105B /* PanelKit */,
+			);
+			productName = LEDPanelMac;
+			productReference = 216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E7E5B0663A1A43A582923EC5 /* LEDPanelPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8C2073E0186AF89FB8F8740F /* Build configuration list for PBXNativeTarget "LEDPanelPhone" */;
+			buildPhases = (
+				13C231E4DF2D2F26225F8C34 /* Sources */,
+				5F846247E94BA5A44481F7AC /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LEDPanelPhone;
+			packageProductDependencies = (
+				DE0E2A39B9A6B53FE3676B19 /* PanelKit */,
+			);
+			productName = LEDPanelPhone;
+			productReference = 75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2B1658C64A0E1F48ECF5F9E8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					C971DA4E8FD2CE207433A0E5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					E7E5B0663A1A43A582923EC5 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = F0E95CD963A997DA655D4A15 /* Build configuration list for PBXProject "LEDPanel" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 902F5B328286B47CF86797A8;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5AAC4ED0F3058BB920D5A3AD /* XCLocalSwiftPackageReference "Packages/PanelKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 310FE48DEE2C80DD21A0BDC3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C971DA4E8FD2CE207433A0E5 /* LEDPanelMac */,
+				E7E5B0663A1A43A582923EC5 /* LEDPanelPhone */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		13C231E4DF2D2F26225F8C34 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */,
+				45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */,
+				31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */,
+				918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7F369B514C7FE602097458D7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */,
+				8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */,
+				F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */,
+				AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */,
+				0680FB0EA16E7406644B7144 /* PanelController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5C89F5C199C1056CB12BE8DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		614403B4414C61BE8BB6E2C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Apps/Mac/LEDPanelMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Apps/Mac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nibblefritz.ledpanel.mac;
+				PRODUCT_NAME = "LED Panel";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		61F00A8CBF540E4FD667F23B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Apps/iOS/LEDPanelPhone.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Apps/iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nibblefritz.ledpanel.ios;
+				PRODUCT_NAME = "LED Panel";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8763F1B9DEE53498C65F237C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Apps/iOS/LEDPanelPhone.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Apps/iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nibblefritz.ledpanel.ios;
+				PRODUCT_NAME = "LED Panel";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8A1F98825FFC907A4EB760CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		FBA2B7D0EF728C48749BA2D1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Apps/Mac/LEDPanelMac.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Apps/Mac/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.nibblefritz.ledpanel.mac;
+				PRODUCT_NAME = "LED Panel";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		47735758439CFE1DE6660903 /* Build configuration list for PBXNativeTarget "LEDPanelMac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				614403B4414C61BE8BB6E2C7 /* Debug */,
+				FBA2B7D0EF728C48749BA2D1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8C2073E0186AF89FB8F8740F /* Build configuration list for PBXNativeTarget "LEDPanelPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				61F00A8CBF540E4FD667F23B /* Debug */,
+				8763F1B9DEE53498C65F237C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F0E95CD963A997DA655D4A15 /* Build configuration list for PBXProject "LEDPanel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A1F98825FFC907A4EB760CA /* Debug */,
+				5C89F5C199C1056CB12BE8DB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5AAC4ED0F3058BB920D5A3AD /* XCLocalSwiftPackageReference "Packages/PanelKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/PanelKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		61561410548D58A0DF1A105B /* PanelKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PanelKit;
+		};
+		DE0E2A39B9A6B53FE3676B19 /* PanelKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = PanelKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2B1658C64A0E1F48ECF5F9E8 /* Project object */;
+}
