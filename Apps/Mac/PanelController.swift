@@ -25,6 +25,8 @@ final class PanelController: ObservableObject {
     @Published private(set) var phoneHoldUntil: Date?
     @Published private(set) var releasedToPhone = false
     @Published var diagnosticsLog: [String] = []
+    @Published private(set) var usage: [UsageSection] = []
+    @Published private(set) var usageFetchedAt: Date?
 
     private var lastFetch: [League: Date] = [:]
     private var weatherFetchedAt: Date?
@@ -176,6 +178,9 @@ final class PanelController: ObservableObject {
         case .media(let id):
             guard let data = library.data(for: id) else { return nil }
             return try? ImageCodec.decodePanelGIF(data)
+        case .aiUsage:
+            if usage.isEmpty { await refreshUsage() }
+            return UsageRenderer.render(usage)
         }
     }
 
@@ -262,6 +267,10 @@ final class PanelController: ObservableObject {
                 lastError = "Couldn't load \(league.title) scores: \(error.localizedDescription)"
             }
         }
+        let wantsUsage = settings.playlist.contains { $0.kind == .aiUsage }
+        if wantsUsage, usageFetchedAt.map({ now.timeIntervalSince($0) > 5 * 60 }) ?? true {
+            await refreshUsage()
+        }
         if weatherFetchedAt.map({ now.timeIntervalSince($0) > 12 * 60 }) ?? true {
             do {
                 weather = try await weatherProvider.current(at: settings.location)
@@ -289,6 +298,11 @@ final class PanelController: ObservableObject {
                 }
             }
         }
+    }
+
+    func refreshUsage() async {
+        usage = await UsageReaders.readAll()
+        usageFetchedAt = Date()
     }
 
     func loadTeamsIfNeeded() async {
