@@ -319,6 +319,7 @@ struct PlaylistView: View {
             HStack {
                 Button("Add weather") { controller.settings.playlist.append(PlaylistItem(kind: .weather, seconds: 60)) }
                 Button("Add today's scores") { controller.settings.playlist.append(PlaylistItem(kind: .multiScore, seconds: 40)) }
+                Button("Add AI usage") { controller.settings.playlist.append(PlaylistItem(kind: .aiUsage, seconds: 28)) }
                 Menu("Add saved picture") {
                     ForEach(controller.library.items) { item in
                         Button(item.name) {
@@ -340,6 +341,7 @@ struct PlaylistView: View {
         case .weather: return "cloud.sun"
         case .multiScore: return "square.grid.2x2"
         case .media: return "photo"
+        case .aiUsage: return "gauge.with.dots.needle.50percent"
         }
     }
 
@@ -348,6 +350,7 @@ struct PlaylistView: View {
         case .weather: return "Weather"
         case .multiScore: return "Today's scores (4 at a time)"
         case .media(let id): return controller.library.items.first { $0.id == id }?.name ?? "Missing picture"
+        case .aiUsage: return "AI usage (Claude, Antigravity)"
         }
     }
 }
@@ -565,5 +568,56 @@ struct PanelViewInner: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Panel")
+    }
+}
+
+// MARK: AI usage
+
+struct UsageView: View {
+    @EnvironmentObject var controller: PanelController
+    @State private var loading = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 24) {
+                    LEDPreview(animation: UsageRenderer.render(controller.usage)).frame(width: 260, height: 260)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(controller.usage.enumerated()), id: \.offset) { _, s in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.title).font(.headline).foregroundStyle(Color(s.color))
+                                if let p = s.problem {
+                                    Text(p).font(.caption).foregroundStyle(.orange)
+                                }
+                                ForEach(Array(s.meters.enumerated()), id: \.offset) { _, m in
+                                    Text("\(m.label == "5H" ? "5-hour" : "Weekly"): \(Int((m.used * 100).rounded()))% used"
+                                         + (m.resetsAt.map { ", resets \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""))
+                                        .font(.callout)
+                                }
+                            }
+                        }
+                        if let at = controller.usageFetchedAt {
+                            Text("Checked at \(at.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Button("Check now") {
+                                loading = true
+                                Task { await controller.refreshUsage(); loading = false }
+                            }
+                            Button("Show on panel") { controller.sendNow(UsageRenderer.render(controller.usage)) }
+                            if loading { ProgressView().controlSize(.small) }
+                        }
+                    }
+                }
+                Text("Claude numbers come from your Claude Code sign-in; macOS asks once whether LED Panel may read it (choose Always Allow). Antigravity numbers come from the agy command-line tool. Add \"AI usage\" to the idle playlist to show it on the panel; it's checked every 5 minutes while it's in the playlist.")
+                    .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 560, alignment: .leading)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("AI usage")
+        .task {
+            if controller.usage.isEmpty { loading = true; await controller.refreshUsage(); loading = false }
+        }
     }
 }

@@ -30,6 +30,7 @@ enum MacSection: String, CaseIterable, Identifiable {
     case sports = "Sports"
     case playlist = "Idle playlist"
     case weather = "Weather"
+    case usage = "AI usage"
     case schedule = "Schedule"
     case panel = "Panel"
 
@@ -42,6 +43,7 @@ enum MacSection: String, CaseIterable, Identifiable {
         case .sports: return "sportscourt"
         case .playlist: return "list.bullet"
         case .weather: return "cloud.sun"
+        case .usage: return "gauge.with.dots.needle.50percent"
         case .schedule: return "moon.stars"
         case .panel: return "dot.radiowaves.left.and.right"
         }
@@ -64,6 +66,7 @@ struct MacRootView: View {
             case .sports: SportsView()
             case .playlist: PlaylistView()
             case .weather: WeatherSettingsView()
+            case .usage: UsageView()
             case .schedule: ScheduleView()
             case .panel: PanelView()
             }
