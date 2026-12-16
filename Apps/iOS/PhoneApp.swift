@@ -11,6 +11,7 @@ struct LEDPanelPhoneApp: App {
         WindowGroup {
             TabView {
                 CreateTab().tabItem { Label("Create", systemImage: "wand.and.stars") }
+                AIGIFTab().tabItem { Label("AI GIF", systemImage: "sparkles") }
                 SavedTab().tabItem { Label("Saved", systemImage: "square.grid.2x2") }
                 GamesTab().tabItem { Label("Games", systemImage: "sportscourt") }
                 PanelTab().tabItem { Label("Panel", systemImage: "dot.radiowaves.left.and.right") }
@@ -353,5 +354,31 @@ struct PanelTabInner: View {
         case .idle: return link.rememberedPanelID == nil ? "No panel chosen yet (the first one found is used)" : "Ready"
         case .off: return "Bluetooth is off or not allowed"
         }
+    }
+}
+
+// MARK: AI GIF
+
+struct AIGIFTab: View {
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                GIFMakerView { model in
+                    AIGIFActions(model: model)
+                }
+                .padding()
+            }
+            .navigationTitle("AI GIF")
+        }
+    }
+}
+
+struct AIGIFActions: View {
+    @ObservedObject var model: ConversionModel
+    @State private var saved = false
+
+    var body: some View {
+        SendBar(model: model, saved: $saved)
+            .onChange(of: model.name) { _, _ in saved = false }
     }
 }

@@ -27,6 +27,7 @@ struct LEDPanelMacApp: App {
 enum MacSection: String, CaseIterable, Identifiable {
     case now = "Now showing"
     case pictures = "Pictures & GIFs"
+    case aiGIF = "AI GIF maker"
     case sports = "Sports"
     case playlist = "Idle playlist"
     case weather = "Weather"
@@ -40,6 +41,7 @@ enum MacSection: String, CaseIterable, Identifiable {
         switch self {
         case .now: return "play.rectangle"
         case .pictures: return "photo.on.rectangle"
+        case .aiGIF: return "sparkles"
         case .sports: return "sportscourt"
         case .playlist: return "list.bullet"
         case .weather: return "cloud.sun"
@@ -63,6 +65,7 @@ struct MacRootView: View {
             switch section ?? .now {
             case .now: NowShowingView()
             case .pictures: PicturesView()
+            case .aiGIF: AIGIFMakerMacView()
             case .sports: SportsView()
             case .playlist: PlaylistView()
             case .weather: WeatherSettingsView()

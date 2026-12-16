@@ -621,3 +621,43 @@ struct UsageView: View {
         }
     }
 }
+
+// MARK: AI GIF maker
+
+struct AIGIFMakerMacView: View {
+    var body: some View {
+        ScrollView {
+            GIFMakerView { model in
+                AIGIFMacActions(model: model)
+            }
+            .frame(maxWidth: 560, alignment: .leading)
+            .padding(24)
+        }
+        .navigationTitle("AI GIF maker")
+    }
+}
+
+struct AIGIFMacActions: View {
+    @EnvironmentObject var controller: PanelController
+    @ObservedObject var model: ConversionModel
+    @State private var message: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button("Show now") { controller.sendNow(model.chosen) }
+                Button("Save") {
+                    do {
+                        let encoded = try model.encoded(limit: controller.settings.gifByteLimit)
+                        guard encoded.fits else { message = "Too big for the panel even after shrinking."; return }
+                        try controller.library.add(name: model.name, data: encoded.data, isAnimated: !encoded.animation.isStill)
+                        message = "Saved to Pictures & GIFs. Switch on \"In rotation\" there to add it to the idle playlist."
+                    } catch {
+                        message = error.localizedDescription
+                    }
+                }
+            }
+            if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+        }
+    }
+}

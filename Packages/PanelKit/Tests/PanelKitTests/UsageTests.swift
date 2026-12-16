@@ -40,3 +40,39 @@ final class UsageTests: XCTestCase {
         XCTAssertLessThanOrEqual(PixelFont.small.width(of: "AG C/GPT"), 32)
     }
 }
+
+final class GeminiGIFMakerTests: XCTestCase {
+    func testExtractsLastNonThoughtImage() throws {
+        let a = Data([1, 2, 3]).base64EncodedString(), b = Data([9, 9]).base64EncodedString()
+        let json = """
+        {"candidates":[{"content":{"parts":[
+          {"thought":true,"inlineData":{"mimeType":"image/png","data":"\(a)"}},
+          {"text":"Here you go"},
+          {"inline_data":{"mime_type":"image/png","data":"\(b)"}}]}}]}
+        """
+        XCTAssertEqual(try GeminiGIFMaker.extractImage(Data(json.utf8)), Data([9, 9]))
+    }
+
+    func testNoImageReportsText() {
+        let json = #"{"candidates":[{"content":{"parts":[{"text":"I can't draw that."}]}}]}"#
+        XCTAssertThrowsError(try GeminiGIFMaker.extractImage(Data(json.utf8)))
+    }
+
+    func testSlicesSpriteSheet() throws {
+        var sheet = PixelImage(width: 90, height: 90)
+        sheet.fillRect(x: 30, y: 0, w: 30, h: 30, .white) // second cell lit
+        let cg = ImageCodec.cgImage(sheet)!
+        let cells = GeminiGIFMaker.slice(cg, side: 3)
+        XCTAssertEqual(cells.count, 9)
+        let second = Resampler.render(cells[1], width: 4, height: 4, placement: .stretch)
+        let first = Resampler.render(cells[0], width: 4, height: 4, placement: .stretch)
+        XCTAssertGreaterThan(second[2, 2].maxChannel, 200)
+        XCTAssertLessThan(first[2, 2].maxChannel, 30)
+    }
+
+    func testPromptMentionsGrid() {
+        let p = GeminiGIFMaker.prompt(for: "a campfire", layout: .nine)
+        XCTAssertTrue(p.contains("3 by 3"))
+        XCTAssertTrue(p.contains("a campfire"))
+    }
+}
