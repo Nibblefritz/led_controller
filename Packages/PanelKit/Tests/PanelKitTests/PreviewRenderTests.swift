@@ -129,17 +129,18 @@ final class PreviewRenderTests: XCTestCase {
         guard dir != nil else { throw XCTSkip("PREVIEW_DIR not set") }
         let now = Date()
         let sections = [
-            UsageSection(title: "CLAUDE", color: UsageSection.claudeColor, meters: [
+            UsageSection(tool: .claude, meters: [
                 UsageMeter(label: "5H", used: 0.42, resetsAt: now.addingTimeInterval(2 * 3600 + 900)),
                 UsageMeter(label: "WK", used: 0.88, resetsAt: now.addingTimeInterval(3 * 86400)),
             ]),
-            UsageSection(title: "GEMINI", color: UsageSection.geminiColor, meters: [
+            UsageSection(tool: .gemini, meters: [
                 UsageMeter(label: "5H", used: 0.1, resetsAt: now.addingTimeInterval(1500)),
                 UsageMeter(label: "WK", used: 0.6),
             ]),
         ]
-        let a = UsageRenderer.render(sections, now: now)
-        try write(PixelAnimation(still: sheet(a.frames, columns: 2)), "usage-sheet", scale: 8)
+        let a = UsageRenderer.render(sections + [UsageSection(tool: .antigravity, meters: [UsageMeter(label: "5H", used: 1), UsageMeter(label: "WK", used: 0.03)])], now: now)
+        let missing = UsageRenderer.render([], tool: .antigravity).frames
+        try write(PixelAnimation(still: sheet(a.frames + missing, columns: 4)), "usage-sheet", scale: 8)
     }
 
     func testRenderLogoSheet() throws {

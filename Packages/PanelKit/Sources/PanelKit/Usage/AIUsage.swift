@@ -15,24 +15,49 @@ public struct UsageMeter: Equatable, Codable, Sendable {
     }
 }
 
-/// A block on the usage screen: a title and up to two meters.
+/// Which tool a usage screen is for. Antigravity reports two quota groups,
+/// Gemini models and Claude/GPT models, so they get a screen each.
+public enum UsageTool: String, Codable, CaseIterable, Hashable, Sendable {
+    case claude
+    case gemini
+    case antigravity
+
+    /// Name used on the Mac (the panel shows the logo instead).
+    public var title: String {
+        switch self {
+        case .claude: return "Claude"
+        case .gemini: return "Gemini (Antigravity)"
+        case .antigravity: return "Antigravity Claude/GPT"
+        }
+    }
+
+    public var color: RGB {
+        switch self {
+        case .claude: return RGB(230, 120, 80)
+        case .gemini: return RGB(70, 140, 255)
+        case .antigravity: return RGB(170, 110, 255)
+        }
+    }
+
+    /// 13x13 pixel logo.
+    public var logo: PixelImage { UsageLogos.image(for: self) }
+}
+
+/// One screen's worth of usage: a tool and its 5-hour and weekly meters.
 public struct UsageSection: Equatable, Codable, Sendable {
-    public var title: String
-    public var color: RGB
+    public var tool: UsageTool
     public var meters: [UsageMeter]
     /// Shown instead of meters when the numbers couldn't be read.
     public var problem: String?
 
-    public init(title: String, color: RGB, meters: [UsageMeter], problem: String? = nil) {
-        self.title = title
-        self.color = color
+    public init(tool: UsageTool, meters: [UsageMeter], problem: String? = nil) {
+        self.tool = tool
         self.meters = meters
         self.problem = problem
     }
 
-    public static let claudeColor = RGB(230, 120, 80)
-    public static let geminiColor = RGB(70, 140, 255)
-    public static let antigravityOtherColor = RGB(170, 110, 255)
+    public var title: String { tool.title }
+    public var color: RGB { tool.color }
 }
 
 public enum AIUsageParsing {
@@ -59,7 +84,7 @@ public enum AIUsageParsing {
             meters.append(UsageMeter(label: label, used: u / 100, resetsAt: date(w["resets_at"] as? String)))
         }
         guard !meters.isEmpty else { throw URLError(.cannotParseResponse) }
-        return UsageSection(title: "CLAUDE", color: UsageSection.claudeColor, meters: meters)
+        return UsageSection(tool: .claude, meters: meters)
     }
 
     /// `agy usage --json`: quota groups ("Gemini Models", "Claude and GPT
@@ -99,9 +124,9 @@ public enum AIUsageParsing {
             meters.sort { $0.label < $1.label } // "5H" before "WK"
             let lower = name.lowercased()
             if lower.contains("gemini") {
-                sections.insert(UsageSection(title: "GEMINI", color: UsageSection.geminiColor, meters: Array(meters.prefix(2))), at: 0)
+                sections.insert(UsageSection(tool: .gemini, meters: Array(meters.prefix(2))), at: 0)
             } else {
-                sections.append(UsageSection(title: "AG C/GPT", color: UsageSection.antigravityOtherColor, meters: Array(meters.prefix(2))))
+                sections.append(UsageSection(tool: .antigravity, meters: Array(meters.prefix(2))))
             }
         }
         guard !sections.isEmpty else { throw URLError(.cannotParseResponse) }
@@ -110,8 +135,8 @@ public enum AIUsageParsing {
 }
 
 public enum UsageRenderer {
-    /// Two sections per page. Each page shows bars, then the same numbers
-    /// as percentages with time until reset.
+    /// One screen per tool: its logo, then the 5-hour and weekly use as a
+    /// percentage with a bar under each. Several tools take turns.
     public static func render(_ sections: [UsageSection], now: Date = Date()) -> PixelAnimation {
         guard !sections.isEmpty else {
             var img = PixelImage()
@@ -119,19 +144,13 @@ public enum UsageRenderer {
             img.text("USAGE", centerX: 16, y: 16, font: .small, color: RGB(150, 150, 150))
             return PixelAnimation(still: img)
         }
-        var frames: [PixelImage] = []
-        var delays: [Int] = []
-        for start in stride(from: 0, to: sections.count, by: 2) {
-            let page = Array(sections[start..<min(start + 2, sections.count)])
-            var bars = PixelImage(), numbers = PixelImage()
-            for (i, s) in page.enumerated() {
-                drawBars(&bars, s, y: i * 16)
-                drawNumbers(&numbers, s, y: i * 16, now: now)
-            }
-            frames += [bars, numbers]
-            delays += [8000, 6000]
-        }
-        return PixelAnimation(frames: frames, delays: delays)
+        let frames = sections.map { screen($0) }
+        return PixelAnimation(frames: frames, delays: Array(repeating: 7000, count: frames.count))
+    }
+
+    /// Just one tool's screen, for a playlist item that shows a single tool.
+    public static func render(_ sections: [UsageSection], tool: UsageTool) -> PixelAnimation {
+        PixelAnimation(still: screen(sections.first { $0.tool == tool } ?? UsageSection(tool: tool, meters: [])))
     }
 
     /// Green when there's plenty left, through yellow, to red near the limit.
@@ -141,42 +160,27 @@ public enum UsageRenderer {
         return RGB(240, 120, 30).mixed(with: RGB(235, 30, 30), (used - 0.85) / 0.15)
     }
 
-    static func drawHeader(_ img: inout PixelImage, _ s: UsageSection, y: Int) {
-        img.text(s.title, x: 0, y: y, font: .small, color: s.color)
-    }
-
-    static func drawBars(_ img: inout PixelImage, _ s: UsageSection, y: Int) {
-        drawHeader(&img, s, y: y)
-        if s.meters.isEmpty {
-            img.text("NO DATA", x: 0, y: y + 8, font: .small, color: RGB(110, 110, 110))
-            return
+    /// Logo across the top (rows 0-12), then for each of 5H and WK a text
+    /// row ("5H" left, "42%" right) and a full-width bar under it.
+    public static func screen(_ s: UsageSection) -> PixelImage {
+        var img = PixelImage()
+        img.draw(s.tool.logo, x: 9, y: 0, transparent: .black)
+        let meters = ["5H", "WK"].compactMap { label in s.meters.first { $0.label == label } }
+        if meters.isEmpty {
+            img.text("NO", centerX: 16, y: 16, font: .small, color: RGB(110, 110, 110))
+            img.text("DATA", centerX: 16, y: 23, font: .small, color: RGB(110, 110, 110))
+            return img
         }
-        for (row, m) in s.meters.prefix(2).enumerated() {
-            let top = y + 6 + row * 5
+        for (row, m) in meters.enumerated() {
+            let top = 14 + row * 9
             img.text(m.label, x: 0, y: top, font: .small, color: RGB(150, 150, 155))
-            // Track and fill: 23 px wide, 3 px tall.
-            let x0 = 9, w = 23
-            img.fillRect(x: x0, y: top + 1, w: w, h: 3, RGB(30, 30, 38))
-            let filled = Int((m.used * Double(w)).rounded())
-            img.fillRect(x: x0, y: top + 1, w: filled, h: 3, meterColor(m.used))
-        }
-    }
-
-    static func drawNumbers(_ img: inout PixelImage, _ s: UsageSection, y: Int, now: Date) {
-        drawHeader(&img, s, y: y)
-        if s.meters.isEmpty {
-            img.text("NO DATA", x: 0, y: y + 8, font: .small, color: RGB(110, 110, 110))
-            return
-        }
-        for (row, m) in s.meters.prefix(2).enumerated() {
-            let top = y + 6 + row * 5
             let pct = "\(Int((m.used * 100).rounded()))%"
-            img.text(pct, x: 0, y: top, font: .small, color: meterColor(m.used))
-            if let r = m.resetsAt {
-                let t = countdown(to: r, now: now)
-                img.text(t, x: 32 - PixelFont.small.width(of: t), y: top, font: .small, color: RGB(120, 120, 130))
-            }
+            img.text(pct, x: 32 - PixelFont.small.width(of: pct), y: top, font: .small, color: meterColor(m.used))
+            img.fillRect(x: 0, y: top + 6, w: 32, h: 2, RGB(30, 30, 38))
+            let filled = m.used > 0 ? max(1, Int((m.used * 32).rounded())) : 0
+            img.fillRect(x: 0, y: top + 6, w: filled, h: 2, meterColor(m.used))
         }
+        return img
     }
 
     /// "45M", "3H", "2D": time until the limit resets.
@@ -186,4 +190,83 @@ public enum UsageRenderer {
         if s < 48 * 3600 { return "\(Int(s / 3600))H" }
         return "\(Int(s / 86400))D"
     }
+}
+
+/// Small pixel versions of each tool's logo.
+public enum UsageLogos {
+    static func image(for tool: UsageTool) -> PixelImage {
+        var img = PixelImage(width: 13, height: 13)
+        let rows = grids[tool]!
+        for (y, row) in rows.enumerated() {
+            for (x, ch) in row.enumerated() where ch != "." {
+                img.set(x, y, color(tool, ch, x: x, y: y))
+            }
+        }
+        return img
+    }
+
+    static func color(_ tool: UsageTool, _ ch: Character, x: Int, y: Int) -> RGB {
+        switch tool {
+        case .claude:
+            // Terracotta rays with a lighter middle.
+            return ch == "o" ? RGB(245, 150, 110) : RGB(217, 105, 70)
+        case .gemini:
+            // Blue at the top left fading to violet at the bottom right.
+            return RGB(60, 130, 255).mixed(with: RGB(190, 100, 235), Double(x + y) / 24)
+        case .antigravity:
+            // Blue, green, yellow, red from left to right over the arch.
+            let t = Double(x) / 12
+            if t < 0.34 { return RGB(60, 130, 255).mixed(with: RGB(50, 190, 90), t / 0.34) }
+            if t < 0.67 { return RGB(50, 190, 90).mixed(with: RGB(250, 190, 30), (t - 0.34) / 0.33) }
+            return RGB(250, 190, 30).mixed(with: RGB(240, 70, 55), (t - 0.67) / 0.33)
+        }
+    }
+
+    static let grids: [UsageTool: [String]] = [
+        .claude: [
+            "......#......",
+            "..#...#...#..",
+            "...#..#..#...",
+            ".#..#.#.#..#.",
+            "..#..ooo..#..",
+            "....ooooo....",
+            "#####ooo#####",
+            "....ooooo....",
+            "..#..ooo..#..",
+            ".#..#.#.#..#.",
+            "...#..#..#...",
+            "..#...#...#..",
+            "......#......",
+        ],
+        .gemini: [
+            "......#......",
+            "......#......",
+            "......#......",
+            ".....###.....",
+            "....#####....",
+            "...#######...",
+            "#############",
+            "...#######...",
+            "....#####....",
+            ".....###.....",
+            "......#......",
+            "......#......",
+            "......#......",
+        ],
+        .antigravity: [
+            ".............",
+            ".....###.....",
+            "....#####....",
+            "...###.###...",
+            "...##...##...",
+            "..###...###..",
+            "..##.....##..",
+            ".###.....###.",
+            ".##.......##.",
+            "###.......###",
+            "##.........##",
+            "##.........##",
+            ".............",
+        ],
+    ]
 }

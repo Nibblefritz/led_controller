@@ -4,8 +4,11 @@ public enum PlaylistKind: Codable, Hashable, Sendable {
     case weather
     case multiScore
     case media(UUID)
-    /// Claude and Antigravity usage limits (read on the Mac).
+    /// Claude and Antigravity usage limits (read on the Mac), one screen
+    /// per tool, taking turns.
     case aiUsage
+    /// Just one tool's usage screen, so each can be its own playlist item.
+    case aiUsageTool(UsageTool)
 }
 
 public struct PlaylistItem: Codable, Hashable, Identifiable, Sendable {

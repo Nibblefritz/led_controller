@@ -493,7 +493,14 @@ struct PlaylistEditor: View {
             HStack {
                 Button("Add weather") { playlist.items.append(PlaylistItem(kind: .weather, seconds: 60)) }
                 Button("Add today's scores") { playlist.items.append(PlaylistItem(kind: .multiScore, seconds: 40)) }
-                Button("Add AI usage") { playlist.items.append(PlaylistItem(kind: .aiUsage, seconds: 28)) }
+                Menu("Add AI usage") {
+                    Button("All tools, one screen each") { playlist.items.append(PlaylistItem(kind: .aiUsage, seconds: 21)) }
+                    Divider()
+                    ForEach(UsageTool.allCases, id: \.self) { tool in
+                        Button("\(tool.title) only") { playlist.items.append(PlaylistItem(kind: .aiUsageTool(tool), seconds: 10)) }
+                    }
+                }
+                .fixedSize()
                 Menu("Add saved picture") {
                     ForEach(controller.library.items) { item in
                         Button(item.name) {
@@ -514,7 +521,7 @@ struct PlaylistEditor: View {
         case .weather: return "cloud.sun"
         case .multiScore: return "square.grid.2x2"
         case .media: return "photo"
-        case .aiUsage: return "gauge.with.dots.needle.50percent"
+        case .aiUsage, .aiUsageTool: return "gauge.with.dots.needle.50percent"
         }
     }
 
@@ -523,7 +530,8 @@ struct PlaylistEditor: View {
         case .weather: return "Weather"
         case .multiScore: return "Today's scores (4 at a time)"
         case .media(let id): return controller.library.items.first { $0.id == id }?.name ?? "Missing picture"
-        case .aiUsage: return "AI usage (Claude, Antigravity)"
+        case .aiUsage: return "AI usage (all tools, one screen each)"
+        case .aiUsageTool(let tool): return "AI usage: \(tool.title)"
         }
     }
 }
@@ -772,36 +780,36 @@ struct UsageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 24) {
-                    LEDPreview(animation: UsageRenderer.render(controller.usage)).frame(width: 260, height: 260)
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(controller.usage.enumerated()), id: \.offset) { _, s in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(s.title).font(.headline).foregroundStyle(Color(s.color))
-                                if let p = s.problem {
-                                    Text(p).font(.caption).foregroundStyle(.orange)
-                                }
-                                ForEach(Array(s.meters.enumerated()), id: \.offset) { _, m in
-                                    Text("\(m.label == "5H" ? "5-hour" : "Weekly"): \(Int((m.used * 100).rounded()))% used"
-                                         + (m.resetsAt.map { ", resets \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""))
-                                        .font(.callout)
-                                }
+                HStack {
+                    if let at = controller.usageFetchedAt {
+                        Text("Checked at \(at.formatted(date: .omitted, time: .shortened))").foregroundStyle(.secondary)
+                    }
+                    Button("Check now") {
+                        loading = true
+                        Task { await controller.refreshUsage(); loading = false }
+                    }
+                    Button("Show all on panel") { controller.sendNow(UsageRenderer.render(controller.usage)) }
+                    if loading { ProgressView().controlSize(.small) }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 20, alignment: .top)], alignment: .leading, spacing: 20) {
+                    ForEach(UsageTool.allCases, id: \.self) { tool in
+                        let s = controller.usage.first { $0.tool == tool }
+                        VStack(alignment: .leading, spacing: 6) {
+                            LEDPreview(animation: UsageRenderer.render(controller.usage, tool: tool)).frame(width: 200, height: 200)
+                            Text(tool.title).font(.headline).foregroundStyle(Color(tool.color))
+                            if let p = s?.problem {
+                                Text(p).font(.caption).foregroundStyle(.orange)
                             }
-                        }
-                        if let at = controller.usageFetchedAt {
-                            Text("Checked at \(at.formatted(date: .omitted, time: .shortened))").font(.caption).foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Button("Check now") {
-                                loading = true
-                                Task { await controller.refreshUsage(); loading = false }
+                            ForEach(Array((s?.meters ?? []).enumerated()), id: \.offset) { _, m in
+                                Text("\(m.label == "5H" ? "5-hour" : "Weekly"): \(Int((m.used * 100).rounded()))% used"
+                                     + (m.resetsAt.map { ", resets \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""))
+                                    .font(.callout)
                             }
-                            Button("Show on panel") { controller.sendNow(UsageRenderer.render(controller.usage)) }
-                            if loading { ProgressView().controlSize(.small) }
+                            Button("Show on panel") { controller.sendNow(UsageRenderer.render(controller.usage, tool: tool)) }
                         }
                     }
                 }
-                Text("Claude numbers come from your Claude Code sign-in; macOS asks once whether LED Panel may read it (choose Always Allow). Antigravity numbers come from the agy command-line tool. Add \"AI usage\" to a playlist to show it on the panel; it's checked every 5 minutes while it's in the playing playlist.")
+                Text("Claude numbers come from your Claude Code sign-in; macOS asks once whether LED Panel may read it (choose Always Allow). Antigravity numbers come from the agy command-line tool. In a playlist, \"Add AI usage\" can add all tools (one screen each, taking turns) or one tool on its own, so each can be a separate item with its own time. Usage is checked every 5 minutes while any of them is in the playing playlist.")
                     .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 560, alignment: .leading)
             }
             .padding(24)
