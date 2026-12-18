@@ -138,8 +138,8 @@ final class PreviewRenderTests: XCTestCase {
                 UsageMeter(label: "WK", used: 0.6),
             ]),
         ]
-        let a = UsageRenderer.render(sections + [UsageSection(tool: .antigravity, meters: [UsageMeter(label: "5H", used: 1), UsageMeter(label: "WK", used: 0.03)])], now: now)
-        let missing = UsageRenderer.render([], tool: .antigravity).frames
+        let a = UsageRenderer.render(sections, now: now)
+        let missing = UsageRenderer.render([], tool: .gemini).frames
         try write(PixelAnimation(still: sheet(a.frames + missing, columns: 4)), "usage-sheet", scale: 8)
     }
 

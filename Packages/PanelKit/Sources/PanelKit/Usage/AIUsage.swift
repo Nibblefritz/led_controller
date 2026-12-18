@@ -15,19 +15,23 @@ public struct UsageMeter: Equatable, Codable, Sendable {
     }
 }
 
-/// Which tool a usage screen is for. Antigravity reports two quota groups,
-/// Gemini models and Claude/GPT models, so they get a screen each.
+/// Which tool a usage screen is for. `gemini` is Antigravity's Gemini quota
+/// (its Claude/GPT quota group isn't shown).
 public enum UsageTool: String, Codable, CaseIterable, Hashable, Sendable {
     case claude
     case gemini
-    case antigravity
+
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        // "antigravity" was a separate screen for a few hours; it's the Gemini one now.
+        self = UsageTool(rawValue: raw) ?? .gemini
+    }
 
     /// Name used on the Mac (the panel shows the logo instead).
     public var title: String {
         switch self {
         case .claude: return "Claude"
-        case .gemini: return "Gemini (Antigravity)"
-        case .antigravity: return "Antigravity Claude/GPT"
+        case .gemini: return "Antigravity (Gemini)"
         }
     }
 
@@ -35,12 +39,16 @@ public enum UsageTool: String, Codable, CaseIterable, Hashable, Sendable {
         switch self {
         case .claude: return RGB(230, 120, 80)
         case .gemini: return RGB(70, 140, 255)
-        case .antigravity: return RGB(170, 110, 255)
         }
     }
 
-    /// 13x13 pixel logo.
-    public var logo: PixelImage { UsageLogos.image(for: self) }
+    /// 13x13 pixel logos shown side by side at the top of the screen.
+    public var logos: [PixelImage] {
+        switch self {
+        case .claude: return [UsageLogos.image(.claude)]
+        case .gemini: return [UsageLogos.image(.gemini), UsageLogos.image(.antigravity)]
+        }
+    }
 }
 
 /// One screen's worth of usage: a tool and its 5-hour and weekly meters.
@@ -122,11 +130,9 @@ public enum AIUsageParsing {
             }
             guard !meters.isEmpty else { continue }
             meters.sort { $0.label < $1.label } // "5H" before "WK"
-            let lower = name.lowercased()
-            if lower.contains("gemini") {
-                sections.insert(UsageSection(tool: .gemini, meters: Array(meters.prefix(2))), at: 0)
-            } else {
-                sections.append(UsageSection(tool: .antigravity, meters: Array(meters.prefix(2))))
+            // Only the Gemini quota is shown; the Claude/GPT group is skipped.
+            if name.lowercased().contains("gemini") {
+                sections.append(UsageSection(tool: .gemini, meters: Array(meters.prefix(2))))
             }
         }
         guard !sections.isEmpty else { throw URLError(.cannotParseResponse) }
@@ -164,7 +170,12 @@ public enum UsageRenderer {
     /// row ("5H" left, "42%" right) and a full-width bar under it.
     public static func screen(_ s: UsageSection) -> PixelImage {
         var img = PixelImage()
-        img.draw(s.tool.logo, x: 9, y: 0, transparent: .black)
+        let logos = s.tool.logos, gap = 3
+        var x = (32 - (logos.count * 13 + (logos.count - 1) * gap)) / 2
+        for logo in logos {
+            img.draw(logo, x: x, y: 0, transparent: .black)
+            x += 13 + gap
+        }
         let meters = ["5H", "WK"].compactMap { label in s.meters.first { $0.label == label } }
         if meters.isEmpty {
             img.text("NO", centerX: 16, y: 16, font: .small, color: RGB(110, 110, 110))
@@ -194,7 +205,9 @@ public enum UsageRenderer {
 
 /// Small pixel versions of each tool's logo.
 public enum UsageLogos {
-    static func image(for tool: UsageTool) -> PixelImage {
+    enum Mark { case claude, gemini, antigravity }
+
+    static func image(_ tool: Mark) -> PixelImage {
         var img = PixelImage(width: 13, height: 13)
         let rows = grids[tool]!
         for (y, row) in rows.enumerated() {
@@ -205,7 +218,7 @@ public enum UsageLogos {
         return img
     }
 
-    static func color(_ tool: UsageTool, _ ch: Character, x: Int, y: Int) -> RGB {
+    static func color(_ tool: Mark, _ ch: Character, x: Int, y: Int) -> RGB {
         switch tool {
         case .claude:
             // Terracotta rays with a lighter middle.
@@ -222,7 +235,7 @@ public enum UsageLogos {
         }
     }
 
-    static let grids: [UsageTool: [String]] = [
+    static let grids: [Mark: [String]] = [
         .claude: [
             "......#......",
             "..#...#...#..",
