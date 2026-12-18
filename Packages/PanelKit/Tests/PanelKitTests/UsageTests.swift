@@ -22,7 +22,7 @@ final class UsageTests: XCTestCase {
             {"bucketId":"gemini-weekly","window":"WEEKLY","remainingFraction":0.6}]}]}}}
         """#
         let sections = try AIUsageParsing.antigravity(Data(json.utf8))
-        XCTAssertEqual(sections.map(\.title), ["GEMINI", "AG C/GPT"])
+        XCTAssertEqual(sections.map(\.tool), [.gemini, .antigravity])
         XCTAssertEqual(sections[0].meters.map(\.label), ["5H", "WK"])
         XCTAssertEqual(sections[0].meters[0].used, 0.1, accuracy: 0.001)
         XCTAssertEqual(sections[1].meters[0].used, 0.75, accuracy: 0.001)
@@ -31,13 +31,41 @@ final class UsageTests: XCTestCase {
 
     func testUsageRenderPagesAndCountdown() {
         let now = Date()
-        let a = UsageSection(title: "CLAUDE", color: UsageSection.claudeColor, meters: [UsageMeter(label: "5H", used: 0.42, resetsAt: now.addingTimeInterval(7300))])
-        let b = UsageSection(title: "GEMINI", color: UsageSection.geminiColor, meters: [], problem: "x")
-        let c = UsageSection(title: "AG C/GPT", color: UsageSection.antigravityOtherColor, meters: [UsageMeter(label: "WK", used: 0.9)])
-        XCTAssertEqual(UsageRenderer.render([a, b, c], now: now).frames.count, 4)
+        let a = UsageSection(tool: .claude, meters: [UsageMeter(label: "5H", used: 0.42, resetsAt: now.addingTimeInterval(7300)), UsageMeter(label: "WK", used: 0.1)])
+        let b = UsageSection(tool: .gemini, meters: [], problem: "x")
+        let c = UsageSection(tool: .antigravity, meters: [UsageMeter(label: "WK", used: 0.9)])
+        // One screen per tool.
+        XCTAssertEqual(UsageRenderer.render([a, b, c], now: now).frames.count, 3)
+        // A single tool is a still of just that tool's screen.
+        let only = UsageRenderer.render([a, b, c], tool: .claude)
+        XCTAssertEqual(only.frames, [UsageRenderer.screen(a)])
+        // Missing tools still get a screen (logo and "NO DATA").
+        XCTAssertEqual(UsageRenderer.render([a], tool: .gemini).frames.count, 1)
         XCTAssertEqual(UsageRenderer.countdown(to: now.addingTimeInterval(7300), now: now), "2H")
         XCTAssertEqual(UsageRenderer.countdown(to: now.addingTimeInterval(600), now: now), "10M")
-        XCTAssertLessThanOrEqual(PixelFont.small.width(of: "AG C/GPT"), 32)
+        XCTAssertLessThanOrEqual(PixelFont.small.width(of: "WK") + 2 + PixelFont.small.width(of: "100%"), 32)
+    }
+
+    func testUsageScreenBars() {
+        let s = UsageSection(tool: .claude, meters: [UsageMeter(label: "5H", used: 0.5), UsageMeter(label: "WK", used: 1)])
+        let img = UsageRenderer.screen(s)
+        // 5H bar row (y 20): first half lit, second half the dark track.
+        XCTAssertEqual(img[0, 20], UsageRenderer.meterColor(0.5))
+        XCTAssertEqual(img[31, 20], RGB(30, 30, 38))
+        // WK bar row (y 29) is full.
+        XCTAssertEqual(img[31, 29], UsageRenderer.meterColor(1))
+        // Logo sits in the top 13 rows.
+        XCTAssertGreaterThan(img[15, 6].maxChannel, 100)
+    }
+
+    func testSingleToolPlaylistItemRoundTrips() throws {
+        var s = ControllerSettings()
+        s.nightMode.enabled = false
+        s.playlist = [PlaylistItem(kind: .aiUsageTool(.gemini), seconds: 10)]
+        let back = try JSONDecoder().decode(ControllerSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.playlist.map(\.kind), [.aiUsageTool(.gemini)])
+        let d = Scheduler.decide(SchedulerInput(now: Date(), settings: back, games: []))
+        XCTAssertEqual(d.content, .aiUsageTool(.gemini))
     }
 }
 

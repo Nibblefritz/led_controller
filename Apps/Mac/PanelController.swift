@@ -181,6 +181,9 @@ final class PanelController: ObservableObject {
         case .aiUsage:
             if usage.isEmpty { await refreshUsage() }
             return UsageRenderer.render(usage)
+        case .aiUsageTool(let tool):
+            if usage.isEmpty { await refreshUsage() }
+            return UsageRenderer.render(usage, tool: tool)
         }
     }
 
@@ -267,7 +270,10 @@ final class PanelController: ObservableObject {
                 lastError = "Couldn't load \(league.title) scores: \(error.localizedDescription)"
             }
         }
-        let wantsUsage = settings.playlist.contains { $0.kind == .aiUsage }
+        let wantsUsage = settings.playlist.contains {
+            if case .aiUsageTool = $0.kind { return true }
+            return $0.kind == .aiUsage
+        }
         if wantsUsage, usageFetchedAt.map({ now.timeIntervalSince($0) > 5 * 60 }) ?? true {
             await refreshUsage()
         }

@@ -18,7 +18,7 @@ enum UsageReaders {
 
     static func readClaude() async -> UsageSection {
         let failed = { (why: String) in
-            UsageSection(title: "CLAUDE", color: UsageSection.claudeColor, meters: [], problem: why)
+            UsageSection(tool: .claude, meters: [], problem: why)
         }
         guard let token = claudeToken() else {
             return failed("Couldn't find a Claude Code sign-in. Run `claude` in Terminal and log in.")
@@ -75,7 +75,7 @@ enum UsageReaders {
 
     static func readAntigravity() async -> [UsageSection] {
         let failed = { (why: String) in
-            [UsageSection(title: "GEMINI", color: UsageSection.geminiColor, meters: [], problem: why)]
+            [UsageSection(tool: .gemini, meters: [], problem: why), UsageSection(tool: .antigravity, meters: [], problem: why)]
         }
         guard let agy = findAgy() else {
             return failed("Couldn't find the Antigravity CLI (agy). Install it from Antigravity, then try again.")

@@ -8,6 +8,7 @@ public enum PanelContent: Equatable, Sendable {
     case weather
     case media(UUID)
     case aiUsage
+    case aiUsageTool(UsageTool)
     /// The phone just sent something; leave it on screen.
     case phoneHold
 }
@@ -119,7 +120,7 @@ public enum Scheduler {
         let items = s.playlist.filter { item in
             guard item.seconds > 0 else { return false }
             switch item.kind {
-            case .weather, .aiUsage: return true
+            case .weather, .aiUsage, .aiUsageTool: return true
             case .multiScore: return hasMultiGames
             case .media(let id): return input.mediaExists(id)
             }
@@ -134,6 +135,7 @@ public enum Scheduler {
                 case .multiScore: return SchedulerDecision(content: .multiScore, reason: "\(name): today's scores")
                 case .media(let id): return SchedulerDecision(content: .media(id), reason: "\(name): saved picture")
                 case .aiUsage: return SchedulerDecision(content: .aiUsage, reason: "\(name): AI usage")
+                case .aiUsageTool(let tool): return SchedulerDecision(content: .aiUsageTool(tool), reason: "\(name): \(tool.title) usage")
                 }
             }
             t -= item.seconds
