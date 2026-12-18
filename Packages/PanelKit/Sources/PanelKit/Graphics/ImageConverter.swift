@@ -23,24 +23,38 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
     public var crop: CropSpec
     /// 0 = close to the photo, 1 = chunky pixel art. Pixel-art mode only.
     public var pixelStrength: Double
+    /// 0 = colours as they are, 1 = strongest contrast and colour
+    /// separation, so details stand out. Both modes.
+    public var separation: Double
 
-    public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5) {
+    public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5, separation: Double = 0) {
         self.mode = mode
         self.crop = crop
         self.pixelStrength = pixelStrength
+        self.separation = separation
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(ConversionMode.self, forKey: .mode)
+        crop = try c.decode(CropSpec.self, forKey: .crop)
+        pixelStrength = try c.decode(Double.self, forKey: .pixelStrength)
+        separation = try c.decodeIfPresent(Double.self, forKey: .separation) ?? 0
     }
 }
 
 public enum ImageConverter {
     public static func convert(_ media: SourceMedia, settings: ConversionSettings, width: Int = 32, height: Int = 32) -> PixelAnimation {
         let placement: Placement = settings.mode == .pixelArt ? .fill : .fit
-        var frames = media.frames.map { Resampler.render($0, width: width, height: height, placement: placement, crop: settings.crop) }
+        let frames = media.frames.map { Resampler.render($0, width: width, height: height, placement: placement, crop: settings.crop) }
         var anim = PixelAnimation(frames: frames, delays: media.delays)
+        // Before punch-up and palette reduction, so the palette gets picked
+        // from colours that are already pulled apart.
+        anim = ColorSeparation.apply(anim, amount: settings.separation)
 
         if settings.mode == .pixelArt {
             let s = max(0, min(1, settings.pixelStrength))
-            frames = anim.frames.map { punchUp($0, strength: s) }
-            anim = PixelAnimation(frames: frames, delays: media.delays)
+            anim = anim.mapFrames { punchUp($0, strength: s) }
             let colors = Int((24 - 19 * s).rounded()) // 24 colours down to 5
             anim = Quantizer.reduce(anim, colors: colors)
         }

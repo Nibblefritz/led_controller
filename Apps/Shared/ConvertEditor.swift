@@ -95,10 +95,12 @@ struct ConvertEditor: View {
                 LabeledSlider(title: "Photo ↔ chunky pixels", value: $model.settings.pixelStrength, range: 0...1)
                     .opacity(model.settings.mode == .pixelArt ? 1 : 0.4)
                     .disabled(model.settings.mode != .pixelArt)
+                LabeledSlider(title: "Contrast: soft ↔ separated colours", value: $model.settings.separation, range: 0...1)
             }
         }
         .onChange(of: model.settings.crop) { _, _ in model.rebuild() }
         .onChange(of: model.settings.pixelStrength) { _, _ in model.rebuild() }
+        .onChange(of: model.settings.separation) { _, _ in model.rebuild() }
     }
 }
 
