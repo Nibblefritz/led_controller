@@ -30,15 +30,19 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
     public var shadows: Double
     /// -1 = toned-down highlights, 0 = unchanged, 1 = brighter. Both modes.
     public var highlights: Double
+    /// 0 = off. Above 0, a light or white background turns black (off on
+    /// the panel); higher catches more off-white and soft edges. Both modes.
+    public var darkBackground: Double
 
     public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5,
-                separation: Double = 0, shadows: Double = 0, highlights: Double = 0) {
+                separation: Double = 0, shadows: Double = 0, highlights: Double = 0, darkBackground: Double = 0) {
         self.mode = mode
         self.crop = crop
         self.pixelStrength = pixelStrength
         self.separation = separation
         self.shadows = shadows
         self.highlights = highlights
+        self.darkBackground = darkBackground
     }
 
     public init(from decoder: Decoder) throws {
@@ -49,6 +53,7 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
         separation = try c.decodeIfPresent(Double.self, forKey: .separation) ?? 0
         shadows = try c.decodeIfPresent(Double.self, forKey: .shadows) ?? 0
         highlights = try c.decodeIfPresent(Double.self, forKey: .highlights) ?? 0
+        darkBackground = try c.decodeIfPresent(Double.self, forKey: .darkBackground) ?? 0
     }
 }
 
@@ -57,6 +62,8 @@ public enum ImageConverter {
         let placement: Placement = settings.mode == .pixelArt ? .fill : .fit
         let frames = media.frames.map { Resampler.render($0, width: width, height: height, placement: placement, crop: settings.crop) }
         var anim = PixelAnimation(frames: frames, delays: media.delays)
+        // First, so contrast and tone work only on the subject.
+        anim = BackgroundDarkener.apply(anim, amount: settings.darkBackground)
         // Before punch-up and palette reduction, so the palette gets picked
         // from colours that are already pulled apart.
         anim = ColorSeparation.apply(anim, amount: settings.separation)

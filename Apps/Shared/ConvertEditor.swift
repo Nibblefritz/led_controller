@@ -89,6 +89,7 @@ struct ConvertEditor: View {
         .onChange(of: model.settings.separation) { _, _ in model.rebuild() }
         .onChange(of: model.settings.shadows) { _, _ in model.rebuild() }
         .onChange(of: model.settings.highlights) { _, _ in model.rebuild() }
+        .onChange(of: model.settings.darkBackground) { _, _ in model.rebuild() }
     }
 
     private var bigPreview: some View {
@@ -130,6 +131,7 @@ struct ConvertEditor: View {
 
     private var sliders: some View {
         VStack(alignment: .leading, spacing: 10) {
+            LabeledSlider(title: "Light background → black: off ↔ more", value: $model.settings.darkBackground, range: 0...1)
             LabeledSlider(title: "Zoom", value: $model.settings.crop.zoom, range: 1...4)
             LabeledSlider(title: "Left ↔ right", value: $model.settings.crop.centerX, range: 0...1)
             LabeledSlider(title: "Up ↕ down", value: $model.settings.crop.centerY, range: 0...1)
