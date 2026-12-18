@@ -96,11 +96,15 @@ struct ConvertEditor: View {
                     .opacity(model.settings.mode == .pixelArt ? 1 : 0.4)
                     .disabled(model.settings.mode != .pixelArt)
                 LabeledSlider(title: "Contrast: soft ↔ separated colours", value: $model.settings.separation, range: 0...1)
+                LabeledSlider(title: "Shadows: darker ↔ lifted", value: $model.settings.shadows, range: -1...1)
+                LabeledSlider(title: "Highlights: toned down ↔ brighter", value: $model.settings.highlights, range: -1...1)
             }
         }
         .onChange(of: model.settings.crop) { _, _ in model.rebuild() }
         .onChange(of: model.settings.pixelStrength) { _, _ in model.rebuild() }
         .onChange(of: model.settings.separation) { _, _ in model.rebuild() }
+        .onChange(of: model.settings.shadows) { _, _ in model.rebuild() }
+        .onChange(of: model.settings.highlights) { _, _ in model.rebuild() }
     }
 }
 
