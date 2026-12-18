@@ -9,37 +9,40 @@
 /* Begin PBXBuildFile section */
 		0680FB0EA16E7406644B7144 /* PanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05ACE1C4458A3167D0C292E0 /* PanelController.swift */; };
 		0E14562876F83DF020E0E1DD /* PanelKit in Frameworks */ = {isa = PBXBuildFile; productRef = DE0E2A39B9A6B53FE3676B19 /* PanelKit */; };
+		2A9864F0C376B950F9584E77 /* UsageReaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = E13474DE6E6BD194D20A8523 /* UsageReaders.swift */; };
 		2CD25C110430AAA26CED46AF /* PanelKit in Frameworks */ = {isa = PBXBuildFile; productRef = 61561410548D58A0DF1A105B /* PanelKit */; };
 		31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DC0CFEA5C80770FE531499 /* PhoneApp.swift */; };
 		45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
+		57BE4256C54DC411920BE225 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1700A88E42F35164F09EB984 /* Assets.xcassets */; };
 		64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
-		B1B2C3D4E5F60718293A4B01 /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */; };
 		8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
 		918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54779D919026BF8D8613D24C /* PhoneSender.swift */; };
+		9A0DF8B0850DBEBDA26394EE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1700A88E42F35164F09EB984 /* Assets.xcassets */; };
+		A4DD314DC6F4A7006F59E33E /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B672BECEF4AE831F98F37DAA /* GIFMakerView.swift */; };
 		AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A95B6F5084FE05EA3B5951 /* MacViews.swift */; };
-		A1B2C3D4E5F60718293A4B5C /* UsageReaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */; };
 		B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
-		B1B2C3D4E5F60718293A4B02 /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */; };
+		D7DD58E70F2DF01BE7F8621E /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B672BECEF4AE831F98F37DAA /* GIFMakerView.swift */; };
 		F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E7E97E234C3E67E0C8720F8 /* MacApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		03A95B6F5084FE05EA3B5951 /* MacViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacViews.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReaders.swift; sourceTree = "<group>"; };
 		05ACE1C4458A3167D0C292E0 /* PanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelController.swift; sourceTree = "<group>"; };
+		1700A88E42F35164F09EB984 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		20DC0CFEA5C80770FE531499 /* PhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneApp.swift; sourceTree = "<group>"; };
-		216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LEDPanelMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		216A23A2BCB7A3946CC6B137 /* LED Panel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "LED Panel.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		54779D919026BF8D8613D24C /* PhoneSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSender.swift; sourceTree = "<group>"; };
 		6C9B6E87C0E05842CD146BF4 /* PanelKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PanelKit; path = Packages/PanelKit; sourceTree = SOURCE_ROOT; };
 		6E7E97E234C3E67E0C8720F8 /* MacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacApp.swift; sourceTree = "<group>"; };
-		75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LEDPanelPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */ = {isa = PBXFileReference; includeInIndex = 0; name = LEDPanelPhone.app; path = "LED Panel.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		85C33215B4D7478B09D02E53 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		900707BB273455073FA07666 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		99AB80BE486B316AD5538155 /* LEDPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDPreview.swift; sourceTree = "<group>"; };
+		B672BECEF4AE831F98F37DAA /* GIFMakerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFMakerView.swift; sourceTree = "<group>"; };
 		D53CF3DA535DD8720ADDBCCD /* LEDPanelPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelPhone.entitlements; sourceTree = "<group>"; };
 		D57D071965501416E456455A /* LEDPanelMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelMac.entitlements; sourceTree = "<group>"; };
 		D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertEditor.swift; sourceTree = "<group>"; };
-		B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFMakerView.swift; sourceTree = "<group>"; };
+		E13474DE6E6BD194D20A8523 /* UsageReaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReaders.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -79,8 +82,8 @@
 				D57D071965501416E456455A /* LEDPanelMac.entitlements */,
 				6E7E97E234C3E67E0C8720F8 /* MacApp.swift */,
 				03A95B6F5084FE05EA3B5951 /* MacViews.swift */,
-				A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */,
 				05ACE1C4458A3167D0C292E0 /* PanelController.swift */,
+				E13474DE6E6BD194D20A8523 /* UsageReaders.swift */,
 			);
 			path = Mac;
 			sourceTree = "<group>";
@@ -88,7 +91,7 @@
 		310FE48DEE2C80DD21A0BDC3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */,
+				216A23A2BCB7A3946CC6B137 /* LED Panel.app */,
 				75F3D13092B7151F99BAC326 /* LEDPanelPhone.app */,
 			);
 			name = Products;
@@ -106,8 +109,9 @@
 		A1653250898685297CEC34D8 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				1700A88E42F35164F09EB984 /* Assets.xcassets */,
 				D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */,
-				B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */,
+				B672BECEF4AE831F98F37DAA /* GIFMakerView.swift */,
 				99AB80BE486B316AD5538155 /* LEDPreview.swift */,
 			);
 			path = Shared;
@@ -140,6 +144,7 @@
 			buildConfigurationList = 47735758439CFE1DE6660903 /* Build configuration list for PBXNativeTarget "LEDPanelMac" */;
 			buildPhases = (
 				7F369B514C7FE602097458D7 /* Sources */,
+				A94CF265648E6AD286E7A06C /* Resources */,
 				C1D79908F8AEF8593A3E1F1F /* Frameworks */,
 			);
 			buildRules = (
@@ -151,7 +156,7 @@
 				61561410548D58A0DF1A105B /* PanelKit */,
 			);
 			productName = LEDPanelMac;
-			productReference = 216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */;
+			productReference = 216A23A2BCB7A3946CC6B137 /* LED Panel.app */;
 			productType = "com.apple.product-type.application";
 		};
 		E7E5B0663A1A43A582923EC5 /* LEDPanelPhone */ = {
@@ -159,6 +164,7 @@
 			buildConfigurationList = 8C2073E0186AF89FB8F8740F /* Build configuration list for PBXNativeTarget "LEDPanelPhone" */;
 			buildPhases = (
 				13C231E4DF2D2F26225F8C34 /* Sources */,
+				ECF08EC1EFAF8D8DD3A27315 /* Resources */,
 				5F846247E94BA5A44481F7AC /* Frameworks */,
 			);
 			buildRules = (
@@ -180,10 +186,9 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					C971DA4E8FD2CE207433A0E5 = {
-						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 					E7E5B0663A1A43A582923EC5 = {
@@ -215,13 +220,32 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		A94CF265648E6AD286E7A06C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				57BE4256C54DC411920BE225 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		ECF08EC1EFAF8D8DD3A27315 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A0DF8B0850DBEBDA26394EE /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		13C231E4DF2D2F26225F8C34 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */,
-				B1B2C3D4E5F60718293A4B01 /* GIFMakerView.swift in Sources */,
+				A4DD314DC6F4A7006F59E33E /* GIFMakerView.swift in Sources */,
 				45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */,
 				31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */,
 				918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */,
@@ -233,12 +257,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */,
-				B1B2C3D4E5F60718293A4B02 /* GIFMakerView.swift in Sources */,
+				D7DD58E70F2DF01BE7F8621E /* GIFMakerView.swift in Sources */,
 				8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */,
 				F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */,
 				AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */,
-				A1B2C3D4E5F60718293A4B5C /* UsageReaders.swift in Sources */,
 				0680FB0EA16E7406644B7144 /* PanelController.swift in Sources */,
+				2A9864F0C376B950F9584E77 /* UsageReaders.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -249,6 +273,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -311,6 +336,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Apps/Mac/LEDPanelMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = G66N4FX485;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Apps/Mac/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -363,6 +389,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -432,6 +459,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Apps/Mac/LEDPanelMac.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = G66N4FX485;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = Apps/Mac/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
