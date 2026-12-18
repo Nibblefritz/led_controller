@@ -90,6 +90,7 @@ struct ConvertEditor: View {
         .onChange(of: model.settings.shadows) { _, _ in model.rebuild() }
         .onChange(of: model.settings.highlights) { _, _ in model.rebuild() }
         .onChange(of: model.settings.darkBackground) { _, _ in model.rebuild() }
+        .onChange(of: model.settings.saturation) { _, _ in model.rebuild() }
     }
 
     private var bigPreview: some View {
@@ -141,6 +142,7 @@ struct ConvertEditor: View {
             LabeledSlider(title: "Contrast: soft ↔ separated colours", value: $model.settings.separation, range: 0...1)
             LabeledSlider(title: "Shadows: darker ↔ lifted", value: $model.settings.shadows, range: -1...1)
             LabeledSlider(title: "Highlights: toned down ↔ brighter", value: $model.settings.highlights, range: -1...1)
+            LabeledSlider(title: "Saturation: grey ↔ vivid colours", value: $model.settings.saturation, range: -1...1)
         }
     }
 }

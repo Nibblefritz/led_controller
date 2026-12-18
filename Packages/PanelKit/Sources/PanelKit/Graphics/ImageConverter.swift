@@ -33,9 +33,11 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
     /// 0 = off. Above 0, a light or white background turns black (off on
     /// the panel); higher catches more off-white and soft edges. Both modes.
     public var darkBackground: Double
+    /// -1 = grey, 0 = unchanged, 1 = much stronger colours. Both modes.
+    public var saturation: Double
 
     public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5,
-                separation: Double = 0, shadows: Double = 0, highlights: Double = 0, darkBackground: Double = 0) {
+                separation: Double = 0, shadows: Double = 0, highlights: Double = 0, darkBackground: Double = 0, saturation: Double = 0) {
         self.mode = mode
         self.crop = crop
         self.pixelStrength = pixelStrength
@@ -43,6 +45,7 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
         self.shadows = shadows
         self.highlights = highlights
         self.darkBackground = darkBackground
+        self.saturation = saturation
     }
 
     public init(from decoder: Decoder) throws {
@@ -54,6 +57,7 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
         shadows = try c.decodeIfPresent(Double.self, forKey: .shadows) ?? 0
         highlights = try c.decodeIfPresent(Double.self, forKey: .highlights) ?? 0
         darkBackground = try c.decodeIfPresent(Double.self, forKey: .darkBackground) ?? 0
+        saturation = try c.decodeIfPresent(Double.self, forKey: .saturation) ?? 0
     }
 }
 
@@ -69,6 +73,7 @@ public enum ImageConverter {
         anim = ColorSeparation.apply(anim, amount: settings.separation)
         // After contrast, whose stretch would otherwise undo a shadow lift.
         anim = ShadowsHighlights.apply(anim, shadows: settings.shadows, highlights: settings.highlights)
+        anim = Saturation.apply(anim, amount: settings.saturation)
 
         if settings.mode == .pixelArt {
             let s = max(0, min(1, settings.pixelStrength))
