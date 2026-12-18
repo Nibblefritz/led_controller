@@ -49,6 +49,20 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(decide(now: date(23, 40), games: [g]).content, .game(g.id), "a live game runs past night mode")
     }
 
+    func testOldFinalIsNotFreshWhenAppStarts() {
+        // Last night's game, first loaded at 1pm the next day.
+        let g = game(dal, sf, .final, at: date(18, 15).addingTimeInterval(-86400), scores: (20, 27))
+        let now = date(13)
+        let ended = Scheduler.finalTime(of: g, watchedItEnd: false, now: now)
+        XCTAssertNotEqual(decide(now: now, games: [g], final: [g.id: ended]).content, .game(g.id))
+        // Watching it end still lingers on the final.
+        let seen = Scheduler.finalTime(of: g, watchedItEnd: true, now: now)
+        XCTAssertEqual(decide(now: now, games: [g], final: [g.id: seen]).content, .game(g.id))
+        // Started just as a game is finishing: still counts as fresh.
+        let recent = game(dal, sf, .final, at: now.addingTimeInterval(-3 * 3600))
+        XCTAssertEqual(Scheduler.finalTime(of: recent, watchedItEnd: false, now: now), now)
+    }
+
     func testNightModeTurnsOffOtherwise() {
         XCTAssertEqual(decide(now: date(23, 40), games: []).content, .off)
         XCTAssertEqual(decide(now: date(23, 40), games: [], hold: date(23, 59)).content, .off, "phone uploads don't override night mode")

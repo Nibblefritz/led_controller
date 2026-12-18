@@ -291,7 +291,10 @@ final class PanelController: ObservableObject {
     /// Spots finals (to linger) and followed-team scores (to celebrate).
     private func noteChanges(old: [Game], new: [Game]) {
         for g in new {
-            if g.state == .final, finalSeenAt[g.id] == nil { finalSeenAt[g.id] = Date() }
+            if g.state == .final, finalSeenAt[g.id] == nil {
+                let watchedItEnd = old.contains { $0.id == g.id && $0.state != .final }
+                finalSeenAt[g.id] = Scheduler.finalTime(of: g, watchedItEnd: watchedItEnd, now: Date())
+            }
             let scores = (g.away.score ?? 0, g.home.score ?? 0)
             defer { lastScores[g.id] = scores }
             guard settings.celebrations, g.state == .live, let before = lastScores[g.id] else { continue }

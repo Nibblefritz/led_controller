@@ -59,6 +59,15 @@ public enum Scheduler {
     public static let finalLingers: TimeInterval = 15 * 60
     public static let rotateLiveGamesEvery: TimeInterval = 20
 
+    /// When a game that is now final ended. If we watched it end, that's now.
+    /// If it was already final when first loaded (the app just started), guess
+    /// from the start time, so an old final isn't treated as fresh.
+    public static func finalTime(of game: Game, watchedItEnd: Bool, now: Date) -> Date {
+        if watchedItEnd { return now }
+        let typicalLength: TimeInterval = (game.league == .nhl ? 2.75 : 3.5) * 3600
+        return min(now, game.date.addingTimeInterval(typicalLength))
+    }
+
     public static func decide(_ input: SchedulerInput) -> SchedulerDecision {
         let now = input.now
 

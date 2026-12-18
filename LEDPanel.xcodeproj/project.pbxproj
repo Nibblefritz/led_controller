@@ -13,15 +13,19 @@
 		31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DC0CFEA5C80770FE531499 /* PhoneApp.swift */; };
 		45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
 		64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
+		B1B2C3D4E5F60718293A4B01 /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */; };
 		8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99AB80BE486B316AD5538155 /* LEDPreview.swift */; };
 		918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54779D919026BF8D8613D24C /* PhoneSender.swift */; };
 		AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A95B6F5084FE05EA3B5951 /* MacViews.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* UsageReaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */; };
 		B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */; };
+		B1B2C3D4E5F60718293A4B02 /* GIFMakerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */; };
 		F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E7E97E234C3E67E0C8720F8 /* MacApp.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		03A95B6F5084FE05EA3B5951 /* MacViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacViews.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReaders.swift; sourceTree = "<group>"; };
 		05ACE1C4458A3167D0C292E0 /* PanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelController.swift; sourceTree = "<group>"; };
 		20DC0CFEA5C80770FE531499 /* PhoneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneApp.swift; sourceTree = "<group>"; };
 		216A23A2BCB7A3946CC6B137 /* LEDPanelMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LEDPanelMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -35,6 +39,7 @@
 		D53CF3DA535DD8720ADDBCCD /* LEDPanelPhone.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelPhone.entitlements; sourceTree = "<group>"; };
 		D57D071965501416E456455A /* LEDPanelMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LEDPanelMac.entitlements; sourceTree = "<group>"; };
 		D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertEditor.swift; sourceTree = "<group>"; };
+		B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GIFMakerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +79,7 @@
 				D57D071965501416E456455A /* LEDPanelMac.entitlements */,
 				6E7E97E234C3E67E0C8720F8 /* MacApp.swift */,
 				03A95B6F5084FE05EA3B5951 /* MacViews.swift */,
+				A1B2C3D4E5F60718293A4B5D /* UsageReaders.swift */,
 				05ACE1C4458A3167D0C292E0 /* PanelController.swift */,
 			);
 			path = Mac;
@@ -101,6 +107,7 @@
 			isa = PBXGroup;
 			children = (
 				D93768046B33B57B68AA3EF3 /* ConvertEditor.swift */,
+				B1B2C3D4E5F60718293A4B03 /* GIFMakerView.swift */,
 				99AB80BE486B316AD5538155 /* LEDPreview.swift */,
 			);
 			path = Shared;
@@ -214,6 +221,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				64321182C6026E2EC02509E7 /* ConvertEditor.swift in Sources */,
+				B1B2C3D4E5F60718293A4B01 /* GIFMakerView.swift in Sources */,
 				45AF9B41289F954B4D692CD4 /* LEDPreview.swift in Sources */,
 				31BBD736B310E2D77B17ED11 /* PhoneApp.swift in Sources */,
 				918D0F160CE77441F977FBDC /* PhoneSender.swift in Sources */,
@@ -225,9 +233,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				B74F97B5942D72D8E4060E79 /* ConvertEditor.swift in Sources */,
+				B1B2C3D4E5F60718293A4B02 /* GIFMakerView.swift in Sources */,
 				8E2EE672158410F16C8E1756 /* LEDPreview.swift in Sources */,
 				F30F2696C3F8095C3B3C59B9 /* MacApp.swift in Sources */,
 				AF01487B596D64085BAAA4D4 /* MacViews.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* UsageReaders.swift in Sources */,
 				0680FB0EA16E7406644B7144 /* PanelController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

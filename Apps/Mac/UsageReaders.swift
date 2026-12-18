@@ -46,15 +46,21 @@ enum UsageReaders {
     static func claudeToken() -> String? {
         // Keychain first (where Claude Code keeps it on macOS). macOS asks once
         // whether LED Panel may read it; choose "Always Allow".
-        let query: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: "Claude Code-credentials",
-            kSecReturnData: true,
-            kSecMatchLimit: kSecMatchLimitOne,
-        ]
-        var item: CFTypeRef?
-        if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data, let t = token(from: data) {
-            return t
+        // Claude Code saves it under the macOS user name. Other tools can leave
+        // stale items with the same service name, so ask for ours by account
+        // first and only then take whatever matches.
+        for account in [NSUserName(), nil] {
+            var query: [CFString: Any] = [
+                kSecClass: kSecClassGenericPassword,
+                kSecAttrService: "Claude Code-credentials",
+                kSecReturnData: true,
+                kSecMatchLimit: kSecMatchLimitOne,
+            ]
+            if let account { query[kSecAttrAccount] = account }
+            var item: CFTypeRef?
+            if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data, let t = token(from: data) {
+                return t
+            }
         }
         let home = FileManager.default.homeDirectoryForCurrentUser
         let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"].map { URL(fileURLWithPath: $0) }
