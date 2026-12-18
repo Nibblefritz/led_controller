@@ -29,7 +29,7 @@ enum MacSection: String, CaseIterable, Identifiable {
     case pictures = "Pictures & GIFs"
     case aiGIF = "AI GIF maker"
     case sports = "Sports"
-    case playlist = "Idle playlist"
+    case playlist = "Playlists"
     case weather = "Weather"
     case usage = "AI usage"
     case schedule = "Schedule"
@@ -67,7 +67,7 @@ struct MacRootView: View {
             case .pictures: PicturesView()
             case .aiGIF: AIGIFMakerMacView()
             case .sports: SportsView()
-            case .playlist: PlaylistView()
+            case .playlist: PlaylistsView()
             case .weather: WeatherSettingsView()
             case .usage: UsageView()
             case .schedule: ScheduleView()
@@ -86,6 +86,7 @@ struct MenuBarPanel: View {
             LEDPreview(animation: controller.preview).frame(width: 220, height: 220)
             Text(controller.decision.reason).font(.headline)
             ConnectionBadge()
+            PlaylistPicker()
             if controller.phoneHoldUntil != nil || controller.pickedGameID != nil {
                 Button("Resume schedule") {
                     controller.pick(nil)

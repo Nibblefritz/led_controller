@@ -9,7 +9,7 @@ Agreed with Kyle in the design interview on 2026-12-13.
 | Roles | Mac is the always-on driver for live modes; iPhone is the remote and quick uploader |
 | Phone uploads | Go straight to the panel. Phone asks the Mac (Bonjour on home Wi-Fi) to release Bluetooth, uploads, then the Mac reconnects. If no Mac is found the phone just connects. |
 | Hold | A phone upload stays up for 1 hour (adjustable) unless something higher-priority starts. "Resume schedule" ends it early. |
-| Priority | 1. hand-picked game, 2. followed team's game (pregame window, live, final for 15 min), 3. night mode, 4. phone hold, 5. idle playlist |
+| Priority | 1. hand-picked game, 2. followed team's game (pregame window, live, final for 15 min), 3. night mode, 4. phone hold, 5. the playing playlist (several named playlists can be saved and swapped on the Mac, menu bar or phone) |
 | Night mode | Display fully off, hours set by the user. Followed or picked live games keep it on until the final. |
 | Sports data | ESPN public scoreboard feeds (NHL, NFL, FBS college football) |
 | Followed teams | Utah Mammoth, Utah Utes, San Francisco 49ers |

@@ -53,7 +53,7 @@ public struct SchedulerDecision: Equatable {
 /// Decides what to show. Highest first:
 /// 1. a game picked by hand, 2. a followed team's game (pregame, live, or a
 /// fresh final), 3. night mode (off), 4. something just sent from the phone,
-/// 5. the idle playlist.
+/// 5. the playlist that's playing (one of several saved ones).
 public enum Scheduler {
     public static let finalLingers: TimeInterval = 15 * 60
     public static let rotateLiveGamesEvery: TimeInterval = 20
@@ -115,6 +115,7 @@ public enum Scheduler {
         let hasMultiGames = input.games.contains { g in
             s.multiScoreLeagues.contains(g.league) && input.calendar.isDate(g.date, inSameDayAs: now)
         }
+        let name = s.activePlaylist?.name ?? "Playlist"
         let items = s.playlist.filter { item in
             guard item.seconds > 0 else { return false }
             switch item.kind {
@@ -123,20 +124,20 @@ public enum Scheduler {
             case .media(let id): return input.mediaExists(id)
             }
         }
-        guard !items.isEmpty else { return SchedulerDecision(content: .weather, reason: "Weather (playlist is empty)") }
+        guard !items.isEmpty else { return SchedulerDecision(content: .weather, reason: "Weather (\(name) is empty)") }
         let total = items.reduce(0) { $0 + $1.seconds }
         var t = Int(now.timeIntervalSince1970) % total
         for item in items {
             if t < item.seconds {
                 switch item.kind {
-                case .weather: return SchedulerDecision(content: .weather, reason: "Playlist: weather")
-                case .multiScore: return SchedulerDecision(content: .multiScore, reason: "Playlist: today's scores")
-                case .media(let id): return SchedulerDecision(content: .media(id), reason: "Playlist: saved picture")
-                case .aiUsage: return SchedulerDecision(content: .aiUsage, reason: "Playlist: AI usage")
+                case .weather: return SchedulerDecision(content: .weather, reason: "\(name): weather")
+                case .multiScore: return SchedulerDecision(content: .multiScore, reason: "\(name): today's scores")
+                case .media(let id): return SchedulerDecision(content: .media(id), reason: "\(name): saved picture")
+                case .aiUsage: return SchedulerDecision(content: .aiUsage, reason: "\(name): AI usage")
                 }
             }
             t -= item.seconds
         }
-        return SchedulerDecision(content: .weather, reason: "Playlist: weather")
+        return SchedulerDecision(content: .weather, reason: "\(name): weather")
     }
 }
