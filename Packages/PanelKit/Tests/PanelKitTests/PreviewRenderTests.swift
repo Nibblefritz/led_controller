@@ -109,6 +109,15 @@ final class PreviewRenderTests: XCTestCase {
         tiles.append(ImageConverter.convert(media, settings: ConversionSettings(mode: .shrinkToFit)).frames[0])
         tiles.append(ImageConverter.convert(media, settings: ConversionSettings(mode: .shrinkToFit, crop: CropSpec(zoom: 2, centerX: 0.72, centerY: 0.3))).frames[0])
         try write(PixelAnimation(still: sheet(tiles, columns: 5)), "conversion-sheet", scale: 8)
+
+        // Contrast slider: off, half, full, for both modes.
+        var contrast: [PixelImage] = []
+        for mode in ConversionMode.allCases {
+            for amount in [0.0, 0.5, 1.0] {
+                contrast.append(ImageConverter.convert(media, settings: ConversionSettings(mode: mode, separation: amount)).frames[0])
+            }
+        }
+        try write(PixelAnimation(still: sheet(contrast, columns: 3)), "contrast-sheet", scale: 8)
     }
 
     func testRenderUsagePreview() throws {
