@@ -181,6 +181,67 @@ final class LogicTests: XCTestCase {
         let a = ScoreboardRenderer.multi(games)
         XCTAssertEqual(a.frames.count, 2)
     }
+
+    // MARK: Playlists
+
+    func testOldSingleplaylistSettingsBecomeANamedPlaylist() throws {
+        let id = UUID()
+        let json = """
+        {"brightness": 42, "playlist": [{"id": "\(id.uuidString)", "kind": {"aiUsage": {}}, "seconds": 28}]}
+        """
+        let s = try JSONDecoder().decode(ControllerSettings.self, from: Data(json.utf8))
+        XCTAssertEqual(s.brightness, 42)
+        XCTAssertEqual(s.keepMacAwake, true, "missing keys keep their defaults")
+        XCTAssertEqual(s.playlists.count, 1)
+        XCTAssertEqual(s.playlist.map(\.kind), [.aiUsage])
+    }
+
+    func testPlaylistsRoundTrip() throws {
+        var s = ControllerSettings()
+        let game = s.addPlaylist(name: "Game day")
+        s.activePlaylistID = game.id
+        s.playlist = [PlaylistItem(kind: .multiScore, seconds: 30)]
+        let back = try JSONDecoder().decode(ControllerSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back, s)
+        XCTAssertEqual(back.activePlaylist?.name, "Game day")
+    }
+
+    func testSwitchingPlaylistChangesRotation() {
+        var s = settings()
+        let usage = s.addPlaylist(name: "Work")
+        s.activePlaylistID = usage.id
+        s.playlist = [PlaylistItem(kind: .aiUsage, seconds: 20)]
+        let now = date(12)
+        var d = Scheduler.decide(SchedulerInput(now: now, settings: s, games: [], pickedGameID: nil, finalSeenAt: [:], phoneHoldUntil: nil, calendar: cal))
+        XCTAssertEqual(d.content, .aiUsage)
+        XCTAssertEqual(d.reason, "Work: AI usage")
+        s.activePlaylistID = s.playlists[0].id
+        d = Scheduler.decide(SchedulerInput(now: now, settings: s, games: [], pickedGameID: nil, finalSeenAt: [:], phoneHoldUntil: nil, calendar: cal))
+        XCTAssertEqual(d.content, .weather)
+    }
+
+    func testRemovingPlaylists() {
+        var s = ControllerSettings()
+        let first = s.playlists[0]
+        s.removePlaylist(first.id)
+        XCTAssertEqual(s.playlists.count, 1, "the last playlist stays")
+        let other = s.addPlaylist(name: "Everyday")
+        XCTAssertEqual(other.name, "Everyday 2")
+        s.activePlaylistID = other.id
+        s.removePlaylist(other.id)
+        XCTAssertEqual(s.activePlaylist?.id, first.id, "falls back when the playing one is removed")
+    }
+
+    func testDeletedPictureLeavesEveryPlaylist() {
+        var s = ControllerSettings()
+        let pic = UUID()
+        s.playlist.append(PlaylistItem(kind: .media(pic), seconds: 20))
+        let copy = s.addPlaylist(name: "Copy", copying: s.activePlaylist)
+        XCTAssertTrue(s.playlists.last!.items.contains { $0.kind == .media(pic) })
+        XCTAssertNotEqual(copy.items.first?.id, s.playlist.first?.id, "copies get their own item ids")
+        s.removeMediaEverywhere(pic)
+        XCTAssertFalse(s.playlists.contains { $0.items.contains { $0.kind == .media(pic) } })
+    }
 }
 
 extension Game {

@@ -16,6 +16,7 @@ struct NowShowingView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(controller.decision.reason).font(.title2.weight(.semibold))
                         ConnectionBadge()
+                        PlaylistPicker()
                         if let note = controller.lastUploadNote {
                             Text(note).font(.caption).foregroundStyle(.secondary)
                         }
@@ -66,7 +67,7 @@ struct PicturesView: View {
                     if let error { Text(error).foregroundStyle(.orange) }
                 }
                 Text("Saved").font(.headline)
-                Text("Switch on the ones you want in the idle rotation.")
+                Text("Switch on the ones you want in the playing playlist (\(controller.settings.activePlaylist?.name ?? "none")). Use Playlists to add them to others.")
                     .font(.caption).foregroundStyle(.secondary)
                 LibraryGrid(library: controller.library, inRotation: { item in
                     Binding(get: { controller.isInRotation(item.id) }, set: { controller.setInRotation(item, $0) })
@@ -77,7 +78,7 @@ struct PicturesView: View {
                             controller.sendNow(anim)
                         }
                     case .delete:
-                        controller.settings.playlist.removeAll { $0.kind == .media(item.id) }
+                        controller.settings.removeMediaEverywhere(item.id)
                         controller.library.remove(item.id)
                     }
                 }
@@ -118,7 +119,7 @@ struct MacEditorSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.name).font(.title3.weight(.semibold))
             ConvertEditor(model: model).frame(width: 520)
-            Text("Saved pictures stay out of the idle rotation until you switch them on.")
+            Text("Saved pictures stay out of your playlists until you switch them on or add them.")
                 .font(.caption).foregroundStyle(.secondary)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
             HStack {
@@ -294,17 +295,184 @@ extension Color {
     }
 }
 
-// MARK: Playlist
+// MARK: Playlists
 
-struct PlaylistView: View {
+struct PlaylistsView: View {
     @EnvironmentObject var controller: PanelController
+    @State private var selection: UUID?
+    @State private var renaming: UUID?
+    @State private var newName = ""
+    @State private var confirmDelete: Playlist?
+
+    var body: some View {
+        HSplitView {
+            VStack(alignment: .leading, spacing: 8) {
+                List(selection: $selection) {
+                    ForEach(controller.settings.playlists) { p in
+                        PlaylistRow(playlist: p, isPlaying: controller.settings.activePlaylist?.id == p.id) {
+                            controller.play(playlist: p.id)
+                        }
+                        .tag(p.id)
+                        .contextMenu {
+                            Button("Play now") { controller.play(playlist: p.id) }
+                            Button("Rename…") { startRename(p) }
+                            Button("Duplicate") { duplicate(p) }
+                            Divider()
+                            Button("Delete…", role: .destructive) { confirmDelete = p }
+                                .disabled(controller.settings.playlists.count < 2)
+                        }
+                    }
+                    .onMove { controller.settings.playlists.move(fromOffsets: $0, toOffset: $1) }
+                }
+                HStack(spacing: 6) {
+                    Button {
+                        let p = controller.settings.addPlaylist(name: "New playlist")
+                        selection = p.id
+                        startRename(p)
+                    } label: { Image(systemName: "plus") }
+                    .help("New empty playlist")
+                    Button {
+                        if let p = selected { duplicate(p) }
+                    } label: { Image(systemName: "plus.square.on.square") }
+                    .help("Duplicate")
+                    .disabled(selected == nil)
+                    Button {
+                        confirmDelete = selected
+                    } label: { Image(systemName: "minus") }
+                    .help("Delete")
+                    .disabled(selected == nil || controller.settings.playlists.count < 2)
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+            .frame(minWidth: 200, idealWidth: 220, maxWidth: 300)
+
+            Group {
+                if let p = selected {
+                    PlaylistEditor(playlist: binding(for: p.id),
+                                   isPlaying: controller.settings.activePlaylist?.id == p.id,
+                                   rename: { startRename(p) })
+                } else {
+                    Text("Pick a playlist on the left.").foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .frame(minWidth: 420)
+        }
+        .navigationTitle("Playlists")
+        .onAppear { if selection == nil { selection = controller.settings.activePlaylist?.id } }
+        .alert("Rename playlist", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Cancel", role: .cancel) { renaming = nil }
+            Button("Save") { finishRename() }
+        }
+        .confirmationDialog("Delete \"\(confirmDelete?.name ?? "")\"?",
+                            isPresented: Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let p = confirmDelete {
+                    controller.settings.removePlaylist(p.id)
+                    if selection == p.id { selection = controller.settings.activePlaylist?.id }
+                }
+                confirmDelete = nil
+            }
+        } message: {
+            Text("Saved pictures stay in Pictures & GIFs.")
+        }
+    }
+
+    var selectedIndex: Int? {
+        guard let selection else { return nil }
+        return controller.settings.playlists.firstIndex { $0.id == selection }
+    }
+
+    var selected: Playlist? { selectedIndex.map { controller.settings.playlists[$0] } }
+
+    /// Looks the playlist up by id on every read and write, so deleting or
+    /// reordering playlists can't leave the editor pointing at the wrong one.
+    func binding(for id: UUID) -> Binding<Playlist> {
+        Binding(
+            get: { controller.settings.playlists.first { $0.id == id } ?? Playlist(id: id, name: "") },
+            set: { new in
+                if let i = controller.settings.playlists.firstIndex(where: { $0.id == id }) {
+                    controller.settings.playlists[i] = new
+                }
+            }
+        )
+    }
+
+    func startRename(_ p: Playlist) {
+        newName = p.name
+        renaming = p.id
+    }
+
+    func finishRename() {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        if let id = renaming, !name.isEmpty, let i = controller.settings.playlists.firstIndex(where: { $0.id == id }) {
+            controller.settings.playlists[i].name = name
+        }
+        renaming = nil
+    }
+
+    func duplicate(_ p: Playlist) {
+        let copy = controller.settings.addPlaylist(name: "\(p.name) copy", copying: p)
+        selection = copy.id
+    }
+}
+
+struct PlaylistRow: View {
+    let playlist: Playlist
+    let isPlaying: Bool
+    let play: () -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(playlist.name).fontWeight(isPlaying ? .semibold : .regular)
+                Text(playlist.items.count == 1 ? "1 item" : "\(playlist.items.count) items")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if isPlaying {
+                Image(systemName: "speaker.wave.2.fill").foregroundStyle(Color.accentColor).help("Playing")
+            } else {
+                Button(action: play) { Image(systemName: "play.fill") }
+                    .buttonStyle(.borderless)
+                    .help("Play this playlist now")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct PlaylistEditor: View {
+    @EnvironmentObject var controller: PanelController
+    @Binding var playlist: Playlist
+    let isPlaying: Bool
+    let rename: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("When no followed team is playing and night mode is off, the panel cycles through these.")
+            HStack {
+                Text(playlist.name).font(.title2.weight(.semibold))
+                Button("Rename…", action: rename).buttonStyle(.borderless)
+                Spacer()
+                if isPlaying {
+                    Label("Playing now", systemImage: "speaker.wave.2.fill").foregroundStyle(Color.accentColor)
+                } else {
+                    Button {
+                        controller.play(playlist: playlist.id)
+                    } label: {
+                        Label("Play now", systemImage: "play.fill")
+                    }
+                    .controlSize(.large)
+                }
+            }
+            Text("When no followed team is playing and night mode is off, the panel cycles through the playing playlist.")
                 .foregroundStyle(.secondary)
             List {
-                ForEach($controller.settings.playlist) { $item in
+                ForEach($playlist.items) { $item in
                     HStack {
                         Image(systemName: icon(item.kind))
                         Text(title(item.kind))
@@ -313,17 +481,22 @@ struct PlaylistView: View {
                             .frame(width: 140)
                     }
                 }
-                .onMove { controller.settings.playlist.move(fromOffsets: $0, toOffset: $1) }
-                .onDelete { controller.settings.playlist.remove(atOffsets: $0) }
+                .onMove { playlist.items.move(fromOffsets: $0, toOffset: $1) }
+                .onDelete { playlist.items.remove(atOffsets: $0) }
+            }
+            .overlay {
+                if playlist.items.isEmpty {
+                    Text("Empty. Add something below.").foregroundStyle(.secondary)
+                }
             }
             HStack {
-                Button("Add weather") { controller.settings.playlist.append(PlaylistItem(kind: .weather, seconds: 60)) }
-                Button("Add today's scores") { controller.settings.playlist.append(PlaylistItem(kind: .multiScore, seconds: 40)) }
-                Button("Add AI usage") { controller.settings.playlist.append(PlaylistItem(kind: .aiUsage, seconds: 28)) }
+                Button("Add weather") { playlist.items.append(PlaylistItem(kind: .weather, seconds: 60)) }
+                Button("Add today's scores") { playlist.items.append(PlaylistItem(kind: .multiScore, seconds: 40)) }
+                Button("Add AI usage") { playlist.items.append(PlaylistItem(kind: .aiUsage, seconds: 28)) }
                 Menu("Add saved picture") {
                     ForEach(controller.library.items) { item in
                         Button(item.name) {
-                            controller.settings.playlist.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
+                            playlist.items.append(PlaylistItem(kind: .media(item.id), seconds: item.isAnimated ? 30 : 20))
                         }
                     }
                 }
@@ -333,7 +506,6 @@ struct PlaylistView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(24)
-        .navigationTitle("Idle playlist")
     }
 
     func icon(_ k: PlaylistKind) -> String {
@@ -352,6 +524,25 @@ struct PlaylistView: View {
         case .media(let id): return controller.library.items.first { $0.id == id }?.name ?? "Missing picture"
         case .aiUsage: return "AI usage (Claude, Antigravity)"
         }
+    }
+}
+
+/// A quick switcher for the playing playlist, used on Now showing and the
+/// menu bar.
+struct PlaylistPicker: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        Picker("Playlist", selection: Binding(
+            get: { controller.settings.activePlaylist?.id ?? UUID() },
+            set: { controller.play(playlist: $0) }
+        )) {
+            ForEach(controller.settings.playlists) { p in
+                Text(p.name).tag(p.id)
+            }
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
     }
 }
 
@@ -609,7 +800,7 @@ struct UsageView: View {
                         }
                     }
                 }
-                Text("Claude numbers come from your Claude Code sign-in; macOS asks once whether LED Panel may read it (choose Always Allow). Antigravity numbers come from the agy command-line tool. Add \"AI usage\" to the idle playlist to show it on the panel; it's checked every 5 minutes while it's in the playlist.")
+                Text("Claude numbers come from your Claude Code sign-in; macOS asks once whether LED Panel may read it (choose Always Allow). Antigravity numbers come from the agy command-line tool. Add \"AI usage\" to a playlist to show it on the panel; it's checked every 5 minutes while it's in the playing playlist.")
                     .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 560, alignment: .leading)
             }
             .padding(24)
@@ -651,7 +842,7 @@ struct AIGIFMacActions: View {
                         let encoded = try model.encoded(limit: controller.settings.gifByteLimit)
                         guard encoded.fits else { message = "Too big for the panel even after shrinking."; return }
                         try controller.library.add(name: model.name, data: encoded.data, isAnimated: !encoded.animation.isStill)
-                        message = "Saved to Pictures & GIFs. Switch on \"In rotation\" there to add it to the idle playlist."
+                        message = "Saved to Pictures & GIFs. Switch on \"In rotation\" there to add it to the playing playlist."
                     } catch {
                         message = error.localizedDescription
                     }

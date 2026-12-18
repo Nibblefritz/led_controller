@@ -89,6 +89,16 @@ final class PhoneSender: ObservableObject {
         return false
     }
 
+    /// Switches the Mac's idle rotation to another of its saved playlists.
+    func playPlaylist(_ id: UUID) async {
+        switch try? await remote.request(.playPlaylist(id)) {
+        case .status?: lastResult = nil
+        case .failure(let why)?: lastResult = why
+        default: lastResult = "Couldn't reach the Mac."
+        }
+        await remote.refreshStatus()
+    }
+
     /// Copies a picture to the Mac's library. Whether it joins the idle
     /// rotation is switched on the Mac.
     func saveToMac(name: String, anim: PixelAnimation) async {

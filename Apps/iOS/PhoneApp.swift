@@ -322,6 +322,31 @@ struct PanelTabInner: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if remote.macName != nil, let s = remote.lastStatus, let lists = s.playlists, !lists.isEmpty {
+                Section {
+                    ForEach(lists) { p in
+                        Button {
+                            Task { await sender.playPlaylist(p.id) }
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(p.name).foregroundStyle(.primary)
+                                    Text(p.itemCount == 1 ? "1 item" : "\(p.itemCount) items")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if p.id == s.activePlaylistID {
+                                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Playlists")
+                } footer: {
+                    Text("Tap one to switch what the Mac cycles through. Make and edit playlists on the Mac.")
+                }
+            }
             Section("Panel") {
                 Text(stateText)
                 if link.state != .connected {

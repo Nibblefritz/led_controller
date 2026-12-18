@@ -330,7 +330,13 @@ final class PanelController: ObservableObject {
         Task { await tick() }
     }
 
-    /// Whether a saved picture is part of the idle rotation.
+    /// Switches the idle rotation to another saved playlist.
+    func play(playlist id: UUID) {
+        guard settings.playlists.contains(where: { $0.id == id }), settings.activePlaylist?.id != id else { return }
+        settings.activePlaylistID = id
+    }
+
+    /// Whether a saved picture is in the playlist that's playing.
     func isInRotation(_ id: UUID) -> Bool {
         settings.playlist.contains { $0.kind == .media(id) }
     }
@@ -363,7 +369,9 @@ final class PanelController: ObservableObject {
             pickedGameID: pickedGameID,
             holdUntil: phoneHoldUntil,
             nightModeActive: settings.nightMode.isActive(at: Date()),
-            gifByteLimit: settings.gifByteLimit
+            gifByteLimit: settings.gifByteLimit,
+            playlists: settings.playlists.map(PlaylistSummary.init),
+            activePlaylistID: settings.activePlaylist?.id
         )
     }
 
@@ -394,6 +402,10 @@ final class PanelController: ObservableObject {
             }
             lastUploaded = nil
             Task { await tick() }
+            return .status(status)
+        case .playPlaylist(let id):
+            guard settings.playlists.contains(where: { $0.id == id }) else { return .failure("That playlist is gone from the Mac.") }
+            play(playlist: id)
             return .status(status)
         case .saveToMac(let name, let data, let animated):
             do {

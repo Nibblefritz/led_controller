@@ -14,14 +14,33 @@ public struct RemoteStatus: Codable, Equatable, Sendable {
     public var nightModeActive: Bool
     /// Uploads bigger than this get shrunk; measured on the Mac.
     public var gifByteLimit: Int
+    /// The Mac's saved playlists, so the phone can switch between them.
+    /// Optional so an older Mac's status still reads.
+    public var playlists: [PlaylistSummary]?
+    public var activePlaylistID: UUID?
 
-    public init(reason: String, panelConnected: Bool, pickedGameID: String?, holdUntil: Date?, nightModeActive: Bool, gifByteLimit: Int) {
+    public init(reason: String, panelConnected: Bool, pickedGameID: String?, holdUntil: Date?, nightModeActive: Bool, gifByteLimit: Int,
+                playlists: [PlaylistSummary]? = nil, activePlaylistID: UUID? = nil) {
         self.reason = reason
         self.panelConnected = panelConnected
         self.pickedGameID = pickedGameID
         self.holdUntil = holdUntil
         self.nightModeActive = nightModeActive
         self.gifByteLimit = gifByteLimit
+        self.playlists = playlists
+        self.activePlaylistID = activePlaylistID
+    }
+}
+
+public struct PlaylistSummary: Codable, Hashable, Identifiable, Sendable {
+    public var id: UUID
+    public var name: String
+    public var itemCount: Int
+
+    public init(_ p: Playlist) {
+        id = p.id
+        name = p.name
+        itemCount = p.items.count
     }
 }
 
@@ -36,6 +55,8 @@ public enum RemoteMessage: Codable, Equatable, Sendable {
     case resumeSchedule
     /// Phone → Mac: show this game (nil clears the pick).
     case pickGame(String?)
+    /// Phone → Mac: switch the idle rotation to this saved playlist.
+    case playPlaylist(UUID)
     /// Phone → Mac: save a converted picture in the Mac's library. It joins
     /// the idle rotation only when switched on there.
     case saveToMac(name: String, data: Data, isAnimated: Bool)
