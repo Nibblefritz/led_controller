@@ -118,7 +118,7 @@ struct MacEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(model.name).font(.title3.weight(.semibold))
-            ConvertEditor(model: model).frame(width: 520)
+            ConvertEditor(model: model)
             Text("Saved pictures stay out of your playlists until you switch them on or add them.")
                 .font(.caption).foregroundStyle(.secondary)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
@@ -132,6 +132,7 @@ struct MacEditorSheet: View {
             }
         }
         .padding(24)
+        .frame(minWidth: 1080, idealWidth: 1240, minHeight: 740, idealHeight: 860)
     }
 
     private func save() {
