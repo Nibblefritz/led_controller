@@ -118,6 +118,11 @@ final class PreviewRenderTests: XCTestCase {
             }
         }
         try write(PixelAnimation(still: sheet(contrast, columns: 3)), "contrast-sheet", scale: 8)
+
+        // Shadows and highlights: each slider at -1 and 1, pixel-art mode.
+        let tones: [(Double, Double)] = [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)]
+        let toneTiles = tones.map { ImageConverter.convert(media, settings: ConversionSettings(mode: .shrinkToFit, shadows: $0.0, highlights: $0.1)).frames[0] }
+        try write(PixelAnimation(still: sheet(toneTiles, columns: 5)), "shadows-highlights-sheet", scale: 8)
     }
 
     func testRenderUsagePreview() throws {

@@ -26,12 +26,19 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
     /// 0 = colours as they are, 1 = strongest contrast and colour
     /// separation, so details stand out. Both modes.
     public var separation: Double
+    /// -1 = darker shadows, 0 = unchanged, 1 = lifted shadows. Both modes.
+    public var shadows: Double
+    /// -1 = toned-down highlights, 0 = unchanged, 1 = brighter. Both modes.
+    public var highlights: Double
 
-    public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5, separation: Double = 0) {
+    public init(mode: ConversionMode = .pixelArt, crop: CropSpec = .centered, pixelStrength: Double = 0.5,
+                separation: Double = 0, shadows: Double = 0, highlights: Double = 0) {
         self.mode = mode
         self.crop = crop
         self.pixelStrength = pixelStrength
         self.separation = separation
+        self.shadows = shadows
+        self.highlights = highlights
     }
 
     public init(from decoder: Decoder) throws {
@@ -40,6 +47,8 @@ public struct ConversionSettings: Equatable, Codable, Sendable {
         crop = try c.decode(CropSpec.self, forKey: .crop)
         pixelStrength = try c.decode(Double.self, forKey: .pixelStrength)
         separation = try c.decodeIfPresent(Double.self, forKey: .separation) ?? 0
+        shadows = try c.decodeIfPresent(Double.self, forKey: .shadows) ?? 0
+        highlights = try c.decodeIfPresent(Double.self, forKey: .highlights) ?? 0
     }
 }
 
@@ -51,6 +60,8 @@ public enum ImageConverter {
         // Before punch-up and palette reduction, so the palette gets picked
         // from colours that are already pulled apart.
         anim = ColorSeparation.apply(anim, amount: settings.separation)
+        // After contrast, whose stretch would otherwise undo a shadow lift.
+        anim = ShadowsHighlights.apply(anim, shadows: settings.shadows, highlights: settings.highlights)
 
         if settings.mode == .pixelArt {
             let s = max(0, min(1, settings.pixelStrength))
