@@ -22,22 +22,19 @@ final class UsageTests: XCTestCase {
             {"bucketId":"gemini-weekly","window":"WEEKLY","remainingFraction":0.6}]}]}}}
         """#
         let sections = try AIUsageParsing.antigravity(Data(json.utf8))
-        XCTAssertEqual(sections.map(\.tool), [.gemini, .antigravity])
+        XCTAssertEqual(sections.map(\.tool), [.gemini])
         XCTAssertEqual(sections[0].meters.map(\.label), ["5H", "WK"])
         XCTAssertEqual(sections[0].meters[0].used, 0.1, accuracy: 0.001)
-        XCTAssertEqual(sections[1].meters[0].used, 0.75, accuracy: 0.001)
-        XCTAssertEqual(sections[1].meters[1].used, 0.2, accuracy: 0.001)
     }
 
     func testUsageRenderPagesAndCountdown() {
         let now = Date()
         let a = UsageSection(tool: .claude, meters: [UsageMeter(label: "5H", used: 0.42, resetsAt: now.addingTimeInterval(7300)), UsageMeter(label: "WK", used: 0.1)])
         let b = UsageSection(tool: .gemini, meters: [], problem: "x")
-        let c = UsageSection(tool: .antigravity, meters: [UsageMeter(label: "WK", used: 0.9)])
         // One screen per tool.
-        XCTAssertEqual(UsageRenderer.render([a, b, c], now: now).frames.count, 3)
+        XCTAssertEqual(UsageRenderer.render([a, b], now: now).frames.count, 2)
         // A single tool is a still of just that tool's screen.
-        let only = UsageRenderer.render([a, b, c], tool: .claude)
+        let only = UsageRenderer.render([a, b], tool: .claude)
         XCTAssertEqual(only.frames, [UsageRenderer.screen(a)])
         // Missing tools still get a screen (logo and "NO DATA").
         XCTAssertEqual(UsageRenderer.render([a], tool: .gemini).frames.count, 1)
@@ -56,6 +53,18 @@ final class UsageTests: XCTestCase {
         XCTAssertEqual(img[31, 29], UsageRenderer.meterColor(1))
         // Logo sits in the top 13 rows.
         XCTAssertGreaterThan(img[15, 6].maxChannel, 100)
+    }
+
+    func testGeminiScreenShowsBothLogos() {
+        let img = UsageRenderer.screen(UsageSection(tool: .gemini, meters: []))
+        // Gemini sparkle centre (1+6, 6) and the Antigravity arch's top (17+6, 1).
+        XCTAssertGreaterThan(img[7, 6].maxChannel, 100)
+        XCTAssertGreaterThan(img[23, 1].maxChannel, 100)
+    }
+
+    func testOldAntigravityPlaylistItemBecomesGemini() throws {
+        let json = #"{"aiUsageTool":{"_0":"antigravity"}}"#
+        XCTAssertEqual(try JSONDecoder().decode(PlaylistKind.self, from: Data(json.utf8)), .aiUsageTool(.gemini))
     }
 
     func testSingleToolPlaylistItemRoundTrips() throws {

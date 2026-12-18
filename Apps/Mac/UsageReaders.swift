@@ -81,7 +81,7 @@ enum UsageReaders {
 
     static func readAntigravity() async -> [UsageSection] {
         let failed = { (why: String) in
-            [UsageSection(tool: .gemini, meters: [], problem: why), UsageSection(tool: .antigravity, meters: [], problem: why)]
+            [UsageSection(tool: .gemini, meters: [], problem: why)]
         }
         guard let agy = findAgy() else {
             return failed("Couldn't find the Antigravity CLI (agy). Install it from Antigravity, then try again.")
