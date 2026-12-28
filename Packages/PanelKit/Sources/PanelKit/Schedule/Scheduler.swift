@@ -9,6 +9,8 @@ public enum PanelContent: Equatable, Sendable {
     case media(UUID)
     case aiUsage
     case aiUsageTool(UsageTool)
+    /// The New Year's Eve ball drop countdown.
+    case newYear
     /// The phone just sent something; leave it on screen.
     case phoneHold
 }
@@ -22,16 +24,19 @@ public struct SchedulerInput {
     /// When each game was first seen as final, to keep the final score up a little while.
     public var finalSeenAt: [String: Date]
     public var phoneHoldUntil: Date?
+    /// The New Year's countdown was put up by hand; it beats everything.
+    public var newYearPinned: Bool
     public var mediaExists: (UUID) -> Bool
     public var calendar: Calendar
 
-    public init(now: Date, settings: ControllerSettings, games: [Game], pickedGameID: String? = nil, finalSeenAt: [String: Date] = [:], phoneHoldUntil: Date? = nil, mediaExists: @escaping (UUID) -> Bool = { _ in true }, calendar: Calendar = .current) {
+    public init(now: Date, settings: ControllerSettings, games: [Game], pickedGameID: String? = nil, finalSeenAt: [String: Date] = [:], phoneHoldUntil: Date? = nil, newYearPinned: Bool = false, mediaExists: @escaping (UUID) -> Bool = { _ in true }, calendar: Calendar = .current) {
         self.now = now
         self.settings = settings
         self.games = games
         self.pickedGameID = pickedGameID
         self.finalSeenAt = finalSeenAt
         self.phoneHoldUntil = phoneHoldUntil
+        self.newYearPinned = newYearPinned
         self.mediaExists = mediaExists
         self.calendar = calendar
     }
@@ -55,6 +60,10 @@ public struct SchedulerDecision: Equatable {
 /// 1. a game picked by hand, 2. a followed team's game (pregame, live, or a
 /// fresh final), 3. night mode (off), 4. something just sent from the phone,
 /// 5. the playlist that's playing (one of several saved ones).
+///
+/// The New Year's countdown sits on top of all that when put up by hand. On
+/// New Year's Eve it also comes on by itself: above night mode and the
+/// playlist all evening, and above everything for the last few minutes.
 public enum Scheduler {
     public static let finalLingers: TimeInterval = 15 * 60
     public static let rotateLiveGamesEvery: TimeInterval = 20
@@ -70,6 +79,13 @@ public enum Scheduler {
 
     public static func decide(_ input: SchedulerInput) -> SchedulerDecision {
         let now = input.now
+
+        if input.newYearPinned {
+            return SchedulerDecision(content: .newYear, reason: "New Year's countdown")
+        }
+        if input.settings.newYearTakeover, NewYearCountdown.isFinalStretch(at: now, calendar: input.calendar) {
+            return SchedulerDecision(content: .newYear, reason: "New Year's countdown")
+        }
 
         if let picked = input.pickedGameID {
             if let g = input.games.first(where: { $0.id == picked }) {
@@ -110,6 +126,13 @@ public enum Scheduler {
             return SchedulerDecision(content: .game(g.id), reason: "\(team) \(what)")
         }
 
+        if s.newYearTakeover, NewYearCountdown.isEveningActive(at: now, startMinute: s.newYearStartMinute, calendar: input.calendar) {
+            if let until = input.phoneHoldUntil, until > now {
+                return SchedulerDecision(content: .phoneHold, reason: "Showing what you sent from your phone")
+            }
+            return SchedulerDecision(content: .newYear, reason: "New Year's countdown")
+        }
+
         if s.nightMode.isActive(at: now, calendar: input.calendar) {
             return SchedulerDecision(content: .off, reason: "Night mode")
         }
@@ -129,7 +152,7 @@ public enum Scheduler {
         let items = s.playlist.filter { item in
             guard item.seconds > 0 else { return false }
             switch item.kind {
-            case .weather, .aiUsage, .aiUsageTool: return true
+            case .weather, .aiUsage, .aiUsageTool, .newYear: return true
             case .multiScore: return hasMultiGames
             case .media(let id): return input.mediaExists(id)
             }
@@ -145,6 +168,7 @@ public enum Scheduler {
                 case .media(let id): return SchedulerDecision(content: .media(id), reason: "\(name): saved picture")
                 case .aiUsage: return SchedulerDecision(content: .aiUsage, reason: "\(name): AI usage")
                 case .aiUsageTool(let tool): return SchedulerDecision(content: .aiUsageTool(tool), reason: "\(name): \(tool.title) usage")
+                case .newYear: return SchedulerDecision(content: .newYear, reason: "\(name): New Year's countdown")
                 }
             }
             t -= item.seconds

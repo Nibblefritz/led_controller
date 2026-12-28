@@ -32,6 +32,7 @@ enum MacSection: String, CaseIterable, Identifiable {
     case playlist = "Playlists"
     case weather = "Weather"
     case usage = "AI usage"
+    case newYear = "New Year's"
     case schedule = "Schedule"
     case panel = "Panel"
 
@@ -46,6 +47,7 @@ enum MacSection: String, CaseIterable, Identifiable {
         case .playlist: return "list.bullet"
         case .weather: return "cloud.sun"
         case .usage: return "gauge.with.dots.needle.50percent"
+        case .newYear: return "party.popper"
         case .schedule: return "moon.stars"
         case .panel: return "dot.radiowaves.left.and.right"
         }
@@ -70,6 +72,7 @@ struct MacRootView: View {
             case .playlist: PlaylistsView()
             case .weather: WeatherSettingsView()
             case .usage: UsageView()
+            case .newYear: NewYearView()
             case .schedule: ScheduleView()
             case .panel: PanelView()
             }
@@ -83,11 +86,11 @@ struct MenuBarPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LEDPreview(animation: controller.preview).frame(width: 220, height: 220)
+            LEDPreview(animation: controller.preview, startedAt: controller.previewStartedAt).frame(width: 220, height: 220)
             Text(controller.decision.reason).font(.headline)
             ConnectionBadge()
             PlaylistPicker()
-            if controller.phoneHoldUntil != nil || controller.pickedGameID != nil {
+            if controller.phoneHoldUntil != nil || controller.pickedGameID != nil || controller.newYearPinned || controller.newYearTest != nil {
                 Button("Resume schedule") {
                     controller.pick(nil)
                     controller.resumeSchedule()

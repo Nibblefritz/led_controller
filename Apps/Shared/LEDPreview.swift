@@ -5,10 +5,13 @@ import SwiftUI
 struct LEDPreview: View {
     var animation: PixelAnimation
     var dotGap: CGFloat = 0.18
+    /// When the animation began, for ones tied to the clock. Otherwise loops
+    /// run freely.
+    var startedAt: Date?
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.03, paused: animation.isStill)) { context in
-            let ms = Int(context.date.timeIntervalSinceReferenceDate * 1000)
+            let ms = Int(max(0, startedAt.map { context.date.timeIntervalSince($0) } ?? context.date.timeIntervalSinceReferenceDate) * 1000)
             Canvas { ctx, size in
                 let img = animation.frame(at: ms)
                 let cell = min(size.width / CGFloat(img.width), size.height / CGFloat(img.height))

@@ -9,6 +9,8 @@ public enum PlaylistKind: Codable, Hashable, Sendable {
     case aiUsage
     /// Just one tool's usage screen, so each can be its own playlist item.
     case aiUsageTool(UsageTool)
+    /// The New Year's Eve ball drop countdown.
+    case newYear
 }
 
 public struct PlaylistItem: Codable, Hashable, Identifiable, Sendable {
@@ -80,12 +82,18 @@ public struct ControllerSettings: Codable, Equatable, Sendable {
     /// Largest GIF the panel accepted in the size test, if it has been run.
     public var measuredGIFLimit: Int?
     public var keepMacAwake: Bool = true
+    /// Show the ball drop on New Year's Eve without being asked, even in
+    /// night mode.
+    public var newYearTakeover: Bool = true
+    /// When that starts on December 31st, in minutes after midnight.
+    public var newYearStartMinute: Int = 20 * 60
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case followedTeams, pregameMinutes, nightMode, phoneHoldMinutes, playlists, activePlaylistID
         case multiScoreLeagues, location, temperatureUnit, brightness, celebrations, measuredGIFLimit, keepMacAwake
+        case newYearTakeover, newYearStartMinute
     }
 
     enum LegacyKeys: String, CodingKey {
@@ -108,6 +116,8 @@ public struct ControllerSettings: Codable, Equatable, Sendable {
         celebrations = try c.decodeIfPresent(Bool.self, forKey: .celebrations) ?? d.celebrations
         measuredGIFLimit = try c.decodeIfPresent(Int.self, forKey: .measuredGIFLimit)
         keepMacAwake = try c.decodeIfPresent(Bool.self, forKey: .keepMacAwake) ?? d.keepMacAwake
+        newYearTakeover = try c.decodeIfPresent(Bool.self, forKey: .newYearTakeover) ?? d.newYearTakeover
+        newYearStartMinute = try c.decodeIfPresent(Int.self, forKey: .newYearStartMinute) ?? d.newYearStartMinute
         activePlaylistID = try c.decodeIfPresent(UUID.self, forKey: .activePlaylistID)
         if let saved = try c.decodeIfPresent([Playlist].self, forKey: .playlists), !saved.isEmpty {
             playlists = saved

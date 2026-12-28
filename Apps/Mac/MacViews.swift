@@ -12,7 +12,7 @@ struct NowShowingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .top, spacing: 24) {
-                    LEDPreview(animation: controller.preview).frame(width: 320, height: 320)
+                    LEDPreview(animation: controller.preview, startedAt: controller.previewStartedAt).frame(width: 320, height: 320)
                     VStack(alignment: .leading, spacing: 10) {
                         Text(controller.decision.reason).font(.title2.weight(.semibold))
                         ConnectionBadge()
@@ -34,6 +34,12 @@ struct NowShowingView: View {
                             }
                             if controller.pickedGameID != nil {
                                 Button("Stop showing picked game") { controller.pick(nil) }
+                            }
+                            if controller.newYearPinned {
+                                Button("Stop showing countdown") { controller.pinNewYear(false) }
+                            }
+                            if controller.newYearTest != nil {
+                                Button("Stop test") { controller.stopNewYearTest() }
                             }
                         }
                     }
@@ -501,6 +507,7 @@ struct PlaylistEditor: View {
                     }
                 }
                 .fixedSize()
+                Button("Add New Year's countdown") { playlist.items.append(PlaylistItem(kind: .newYear, seconds: 30)) }
                 Menu("Add saved picture") {
                     ForEach(controller.library.items) { item in
                         Button(item.name) {
@@ -522,6 +529,7 @@ struct PlaylistEditor: View {
         case .multiScore: return "square.grid.2x2"
         case .media: return "photo"
         case .aiUsage, .aiUsageTool: return "gauge.with.dots.needle.50percent"
+        case .newYear: return "party.popper"
         }
     }
 
@@ -532,6 +540,7 @@ struct PlaylistEditor: View {
         case .media(let id): return controller.library.items.first { $0.id == id }?.name ?? "Missing picture"
         case .aiUsage: return "AI usage (all tools, one screen each)"
         case .aiUsageTool(let tool): return "AI usage: \(tool.title)"
+        case .newYear: return "New Year's countdown"
         }
     }
 }
@@ -652,8 +661,8 @@ struct ScheduleView: View {
         Form {
             Section("Night mode") {
                 Toggle("Turn the panel off at night", isOn: $controller.settings.nightMode.enabled)
-                DatePicker("Off at", selection: minutes($controller.settings.nightMode.startMinute), displayedComponents: .hourAndMinute)
-                DatePicker("On at", selection: minutes($controller.settings.nightMode.endMinute), displayedComponents: .hourAndMinute)
+                DatePicker("Off at", selection: minutesOfDay($controller.settings.nightMode.startMinute), displayedComponents: .hourAndMinute)
+                DatePicker("On at", selection: minutesOfDay($controller.settings.nightMode.endMinute), displayedComponents: .hourAndMinute)
                 Text("A live game for a team you follow (or a game you picked) keeps the panel on until the final.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -683,16 +692,17 @@ struct ScheduleView: View {
         .formStyle(.grouped)
         .navigationTitle("Schedule")
     }
+}
 
-    func minutes(_ b: Binding<Int>) -> Binding<Date> {
-        Binding(
-            get: { Calendar.current.date(bySettingHour: b.wrappedValue / 60, minute: b.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
-            set: { d in
-                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                b.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
-            }
-        )
-    }
+/// A minutes-after-midnight setting as the date a time picker wants.
+func minutesOfDay(_ b: Binding<Int>) -> Binding<Date> {
+    Binding(
+        get: { Calendar.current.date(bySettingHour: b.wrappedValue / 60, minute: b.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
+        set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            b.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        }
+    )
 }
 
 // MARK: Panel
@@ -819,6 +829,64 @@ struct UsageView: View {
         .task {
             if controller.usage.isEmpty { loading = true; await controller.refreshUsage(); loading = false }
         }
+    }
+}
+
+// MARK: New Year's
+
+struct NewYearView: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 24) {
+                    TimelineView(.periodic(from: .now, by: 0.2)) { context in
+                        LEDPreview(animation: PixelAnimation(still: controller.newYearFrame(at: context.date)))
+                    }
+                    .frame(width: 320, height: 320)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(title).font(.title2.weight(.semibold))
+                        ConnectionBadge()
+                        if controller.newYearPinned {
+                            Button("Stop showing countdown") { controller.pinNewYear(false) }
+                        } else {
+                            Button("Show on panel now") { controller.pinNewYear(true) }
+                                .disabled(controller.newYearTest != nil)
+                        }
+                        if controller.newYearTest != nil {
+                            Button("Stop test") { controller.stopNewYearTest() }
+                        } else {
+                            Button("Test from 30 seconds") { controller.startNewYearTest() }
+                        }
+                        Text(testNote).font(.caption).foregroundStyle(.secondary)
+                            .frame(maxWidth: 300, alignment: .leading)
+                    }
+                }
+                Text("New Year's Eve").font(.headline)
+                Toggle("Show the countdown by itself on December 31", isOn: $controller.settings.newYearTakeover)
+                DatePicker("Starting at", selection: minutesOfDay($controller.settings.newYearStartMinute), displayedComponents: .hourAndMinute)
+                    .fixedSize()
+                    .disabled(!controller.settings.newYearTakeover)
+                Text("It keeps the panel on through night mode until 12:10. A followed team's game still shows until the last 10 minutes, when the countdown takes over.")
+                    .font(.caption).foregroundStyle(.secondary).frame(maxWidth: 560, alignment: .leading)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("New Year's")
+    }
+
+    var title: String {
+        guard let test = controller.newYearTest else { return "Ball drop countdown" }
+        return test.startedAt == nil ? "Sending the test to the panel…" : "Testing with a pretend clock"
+    }
+
+    var testNote: String {
+        if let test = controller.newYearTest, test.previewOnly {
+            return "The panel isn't connected, so this test is only on screen."
+        }
+        return "The test pretends it's 30 seconds to midnight, drops the ball at 10, sets off the fireworks, then goes back to normal."
     }
 }
 

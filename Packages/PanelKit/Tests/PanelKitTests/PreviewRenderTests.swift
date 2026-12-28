@@ -143,6 +143,18 @@ final class PreviewRenderTests: XCTestCase {
         try write(PixelAnimation(still: sheet(a.frames + missing, columns: 4)), "usage-sheet", scale: 8)
     }
 
+    func testRenderNewYearPreview() throws {
+        let times: [Double] = [3 * 86400 + 7 * 3600 + 754, 4 * 3600 + 62, 1799, 30, 10.4, 10, 8.6, 5.4, 2.8, 0.2, -1.6, -5]
+        let tiles = times.map { NewYearRenderer.frame(remaining: $0, year: 2027) }
+        try write(PixelAnimation(still: sheet(tiles, columns: 6)), "new-year-sheet", scale: 6)
+        // The biggest clip has to upload in the minute before midnight.
+        let target = NewYearCountdown.target(at: Date())
+        let finale = NewYearRenderer.clip(NewYearClip(start: target.addingTimeInterval(-75), target: target))
+        let bytes = try ImageCodec.encodeGIF(finale.mergingDuplicateFrames()).count
+        print("New Year's finale clip: \(bytes / 1024) KB")
+        XCTAssertLessThan(bytes, 200 * 1024)
+    }
+
     func testRenderLogoSheet() throws {
         guard dir != nil else { throw XCTSkip("PREVIEW_DIR not set") }
         var tiles: [PixelImage] = []

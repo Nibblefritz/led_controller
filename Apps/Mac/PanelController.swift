@@ -15,7 +15,9 @@ final class PanelController: ObservableObject {
 
     @Published var settings: ControllerSettings { didSet { settingsStore.save(settings); settingsChanged() } }
     @Published private(set) var decision = SchedulerDecision(content: .weather, reason: "Starting up")
-    @Published private(set) var preview: PixelAnimation = .blank
+    @Published private(set) var preview: PixelAnimation = .blank { didSet { previewStartedAt = nil } }
+    /// Set when the preview has to run in step with the clock.
+    @Published private(set) var previewStartedAt: Date?
     @Published private(set) var games: [League: [Game]] = [:]
     @Published private(set) var teams: [League: [Team]] = [:]
     @Published private(set) var weather: WeatherSnapshot?
@@ -28,6 +30,13 @@ final class PanelController: ObservableObject {
     @Published private(set) var usage: [UsageSection] = []
     @Published private(set) var usageFetchedAt: Date?
 
+    /// The New Year's countdown was put up by hand.
+    @Published private(set) var newYearPinned = false
+    @Published private(set) var newYearTest: NewYearTest?
+
+    private var newYearClip: NewYearClip?
+    /// Upload speed seen so far, to time countdown clips.
+    private var secondsPerByte = 1.0 / 8000
     private var lastFetch: [League: Date] = [:]
     private var weatherFetchedAt: Date?
     private var finalSeenAt: [String: Date] = [:]
@@ -56,6 +65,7 @@ final class PanelController: ObservableObject {
         startRemoteServer()
         link.onUnexpectedDisconnect = { [weak self] in
             self?.lastUploaded = nil
+            self?.newYearClip = nil
             self?.panelPoweredOn = nil
         }
         loop = Task { [weak self] in
@@ -110,7 +120,10 @@ final class PanelController: ObservableObject {
         tickRunning = true
         defer { tickRunning = false }
 
-        await refreshData()
+        if await runNewYearTest() { return }
+        // A slow download must not hold up the last minutes to midnight.
+        if !(decision.content == .newYear && isNearMidnight) { await refreshData() }
+        guard newYearTest == nil else { return }
         if let deadline = releaseDeadline, Date() > deadline {
             // The phone never said it finished; take the panel back.
             releasedToPhone = false
@@ -125,6 +138,7 @@ final class PanelController: ObservableObject {
             pickedGameID: pickedGameID,
             finalSeenAt: finalSeenAt,
             phoneHoldUntil: phoneHoldUntil,
+            newYearPinned: newYearPinned,
             mediaExists: { mediaIDs.contains($0) }
         )
         var d = Scheduler.decide(input)
@@ -149,6 +163,11 @@ final class PanelController: ObservableObject {
         celebrationQueue.removeAll()
 
         decision = d
+        if d.content == .newYear {
+            await showNewYear()
+            return
+        }
+        newYearClip = nil
         guard let anim = await render(d.content) else {
             if d.content == .off { await setPower(false) }
             return
@@ -161,7 +180,7 @@ final class PanelController: ObservableObject {
 
     func render(_ content: PanelContent) async -> PixelAnimation? {
         switch content {
-        case .off, .phoneHold:
+        case .off, .phoneHold, .newYear: // the countdown sends its own timed clips
             return nil
         case .weather:
             guard let w = weather else { return nil }
@@ -194,15 +213,19 @@ final class PanelController: ObservableObject {
         do {
             let encoded = try GIFBudget.encode(anim, maxBytes: settings.gifByteLimit)
             if !force, encoded.data == lastUploaded { return }
-            try await link.upload(encoded)
-            lastUploaded = encoded.data
-            lastUploadNote = "Sent \(encoded.data.count / 1024) KB at \(Date().formatted(date: .omitted, time: .shortened))"
-                + (encoded.changes.isEmpty ? "" : " (\(encoded.changes.joined(separator: ", ")))")
-            lastError = nil
+            try await upload(encoded)
         } catch {
             lastError = "Upload failed: \(error.localizedDescription)"
             lastUploaded = nil
         }
+    }
+
+    private func upload(_ encoded: GIFBudget.Result) async throws {
+        try await link.upload(encoded)
+        lastUploaded = encoded.data
+        lastUploadNote = "Sent \(encoded.data.count / 1024) KB at \(Date().formatted(date: .omitted, time: .shortened))"
+            + (encoded.changes.isEmpty ? "" : " (\(encoded.changes.joined(separator: ", ")))")
+        lastError = nil
     }
 
     private func setPower(_ on: Bool) async {
@@ -335,6 +358,7 @@ final class PanelController: ObservableObject {
 
     func pick(_ game: Game?) {
         pickedGameID = game?.id
+        if game != nil { newYearPinned = false }
         lastUploaded = nil
         Task { await tick() }
     }
@@ -357,15 +381,171 @@ final class PanelController: ObservableObject {
 
     func resumeSchedule() {
         phoneHoldUntil = nil
+        newYearPinned = false
+        newYearTest = nil
         lastUploaded = nil
         Task { await tick() }
     }
 
     func sendNow(_ anim: PixelAnimation) {
+        newYearPinned = false
+        newYearTest = nil
+        newYearClip = nil
         preview = anim
         Task {
             await push(anim, force: true)
             phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
+        }
+    }
+
+    // MARK: New Year's
+
+    /// A run of the countdown against a pretend clock.
+    struct NewYearTest: Equatable {
+        let id = UUID()
+        /// Pretend midnight is 30 seconds after this; nil while uploading.
+        var startedAt: Date?
+        var previewOnly = false
+    }
+
+    static let newYearTestLead: TimeInterval = 30
+
+    private var isNearMidnight: Bool {
+        abs(NewYearCountdown.target(at: Date()).timeIntervalSinceNow) < 5 * 60
+    }
+
+    /// What the countdown looks like at a moment, following the pretend
+    /// clock during a test.
+    func newYearFrame(at now: Date) -> PixelImage {
+        let real = NewYearCountdown.target(at: now)
+        var remaining = real.timeIntervalSince(now)
+        if let test = newYearTest {
+            remaining = Self.newYearTestLead - (test.startedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0)
+        }
+        return NewYearRenderer.frame(remaining: remaining, year: Calendar.current.component(.year, from: real))
+    }
+
+    func pinNewYear(_ on: Bool) {
+        newYearPinned = on
+        if on {
+            pickedGameID = nil
+            phoneHoldUntil = nil
+        }
+        lastUploaded = nil
+        Task { await tick() }
+    }
+
+    func startNewYearTest() {
+        let test = NewYearTest()
+        newYearTest = test
+        Task {
+            while tickRunning { try? await Task.sleep(nanoseconds: 100_000_000) }
+            if newYearTest?.id == test.id { await tick() }
+        }
+    }
+
+    func stopNewYearTest() {
+        newYearTest = nil
+        newYearClip = nil
+        lastUploaded = nil
+        Task { await tick() }
+    }
+
+    /// Starts or continues a test. Returns false when there's none, so the
+    /// normal schedule carries on.
+    private func runNewYearTest() async -> Bool {
+        guard let test = newYearTest else { return false }
+        if let started = test.startedAt {
+            // Leave a few seconds of fireworks to cover the next upload.
+            let end = Self.newYearTestLead + NewYearRenderer.finaleTail - 8
+            if Date().timeIntervalSince(started) < end { return true }
+            newYearTest = nil
+            lastUploaded = nil
+            return false
+        }
+
+        newYearClip = nil
+        decision = SchedulerDecision(content: .newYear, reason: "Testing the New Year's countdown")
+        let target = NewYearCountdown.target(at: Date())
+        let clip = NewYearClip(start: target.addingTimeInterval(-Self.newYearTestLead), target: target)
+        var sent = false
+        if link.state == .connected, !releasedToPhone, let encoded = encodeNewYear(clip) {
+            await setPower(true)
+            sent = await sendNewYear(encoded)
+        }
+        guard newYearTest?.id == test.id else { return true } // stopped meanwhile
+        // The pretend clock starts when the panel does, so they agree.
+        let now = Date()
+        newYearTest?.previewOnly = !sent
+        newYearTest?.startedAt = now
+        preview = NewYearRenderer.clip(clip)
+        previewStartedAt = now
+        return true
+    }
+
+    /// Keeps the real countdown on the panel, replacing its clip when due.
+    private func showNewYear() async {
+        let target = NewYearCountdown.target(at: Date())
+        if let clip = newYearClip, !clip.needsReplacing(at: Date(), target: target) { return }
+
+        // Connect first, so only the upload itself has to be predicted.
+        let connected = releasedToPhone ? false : await ensureConnected()
+        if connected { await setPower(true) }
+
+        let started = Date()
+        var clip = NewYearClip(start: started, target: target)
+        clip.isCorrection = newYearClip.map { $0.needsReplacingOnlyForTiming(at: started, target: target) } ?? false
+        guard connected, let draft = encodeNewYear(clip) else {
+            newYearClip = nil
+            showNewYearPreview(clip)
+            return
+        }
+        // Start the clip at the time its upload should finish.
+        let uploading = Date()
+        let isCorrection = clip.isCorrection
+        clip = NewYearClip(start: uploading.addingTimeInterval(Double(draft.data.count) * secondsPerByte), target: target)
+        clip.isCorrection = isCorrection
+        guard let encoded = encodeNewYear(clip) else { return }
+        let sent = await sendNewYear(encoded)
+        guard newYearTest == nil else { newYearClip = nil; return }
+        if sent {
+            clip.landedAt = Date()
+            clip.uploadSeconds = Date().timeIntervalSince(uploading)
+            newYearClip = clip
+        } else {
+            newYearClip = nil
+        }
+        showNewYearPreview(clip)
+    }
+
+    private func showNewYearPreview(_ clip: NewYearClip) {
+        preview = NewYearRenderer.clip(clip)
+        previewStartedAt = clip.start
+    }
+
+    /// Fits a clip to the panel's limit by moving the ball less smoothly,
+    /// before giving up colours.
+    private func encodeNewYear(_ clip: NewYearClip) -> GIFBudget.Result? {
+        let limit = settings.gifByteLimit
+        for fps in [5, 4, 2] {
+            let anim = NewYearRenderer.clip(clip, fps: fps).mergingDuplicateFrames()
+            if let data = try? ImageCodec.encodeGIF(anim), data.count <= limit {
+                return GIFBudget.Result(data: data, animation: anim, fits: true, changes: [])
+            }
+        }
+        return try? GIFBudget.encode(NewYearRenderer.clip(clip, fps: 2), maxBytes: limit)
+    }
+
+    private func sendNewYear(_ encoded: GIFBudget.Result) async -> Bool {
+        let began = Date()
+        do {
+            try await upload(encoded)
+            secondsPerByte = Date().timeIntervalSince(began) / Double(max(1, encoded.data.count))
+            return true
+        } catch {
+            lastError = "Upload failed: \(error.localizedDescription)"
+            lastUploaded = nil
+            return false
         }
     }
 
@@ -390,10 +570,13 @@ final class PanelController: ObservableObject {
             releasedToPhone = true
             releaseDeadline = Date().addingTimeInterval(180)
             await link.disconnect()
+            newYearClip = nil
+            newYearTest = nil
             return .released
         case .uploadDone:
             releasedToPhone = false
             releaseDeadline = nil
+            newYearPinned = false
             phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
             lastUploaded = nil
             panelPoweredOn = nil
@@ -406,6 +589,7 @@ final class PanelController: ObservableObject {
             return .status(status)
         case .pickGame(let id):
             pickedGameID = id
+            if id != nil { newYearPinned = false }
             if let id, let l = League(rawValue: String(id.split(separator: ":").first ?? "")) {
                 await fetchGames(l)
             }
