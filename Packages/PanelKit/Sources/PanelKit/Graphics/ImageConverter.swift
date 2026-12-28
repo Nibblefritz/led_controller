@@ -114,6 +114,13 @@ public enum GIFBudget {
         public var fits: Bool
         /// Plain-language notes on what was changed, for the UI.
         public var changes: [String]
+
+        public init(data: Data, animation: PixelAnimation, fits: Bool, changes: [String]) {
+            self.data = data
+            self.animation = animation
+            self.fits = fits
+            self.changes = changes
+        }
     }
 
     public static func encode(_ anim: PixelAnimation, maxBytes: Int?) throws -> Result {
