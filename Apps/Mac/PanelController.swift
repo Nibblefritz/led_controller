@@ -248,6 +248,8 @@ final class PanelController: ObservableObject {
         guard Date() >= nextReconnect else { return false }
         do {
             try await link.connectAutomatically()
+            // Don't leave an old "wasn't found" showing once we're connected.
+            lastError = nil
             reconnectDelay = 5
             panelPoweredOn = nil
             lastUploaded = nil

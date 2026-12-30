@@ -67,6 +67,7 @@ public final class PanelLink: NSObject, ObservableObject {
     private var notifyWaiter: ((Data) -> Bool)?
     private var notifyContinuation: CheckedContinuation<Data, Error>?
     private var busy = false
+    private var connectAttempt: Task<Void, Error>?
 
     /// Called when the panel drops the connection unexpectedly.
     public var onUnexpectedDisconnect: (() -> Void)?
@@ -80,8 +81,10 @@ public final class PanelLink: NSObject, ObservableObject {
 
     public func startScan() {
         guard central.state == .poweredOn else { return }
-        discovered = []
-        state = .scanning
+        // Keep the list if a scan is already running (yours or the app's).
+        if state != .scanning { discovered = [] }
+        // Looking for other panels must not make a live link look dropped.
+        if state == .idle { state = .scanning }
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
     }
 
@@ -95,32 +98,57 @@ public final class PanelLink: NSObject, ObservableObject {
     /// Connects to the remembered panel, scanning for any iPixel panel if
     /// none is remembered or it can't be found.
     public func connectAutomatically(timeout: TimeInterval = 12) async throws {
-        try await waitForPoweredOn()
-        if state == .connected { return }
-        if let id = rememberedPanelID, let known = central.retrievePeripherals(withIdentifiers: [id]).first {
-            peripherals[id] = known
-            do {
-                try await connect(id: id, timeout: timeout)
-                return
-            } catch {
-                // Fall through to scanning.
+        try await oneConnectAtATime {
+            try await self.waitForPoweredOn()
+            if self.state == .connected { return }
+            if let id = self.rememberedPanelID, let known = self.central.retrievePeripherals(withIdentifiers: [id]).first {
+                self.peripherals[id] = known
+                do {
+                    try await self.performConnect(id: id, timeout: timeout)
+                    return
+                } catch {
+                    // Fall through to scanning.
+                }
             }
-        }
-        startScan()
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if let match = discovered.first(where: { $0.id == rememberedPanelID }) ?? discovered.first {
-                stopScan()
-                try await connect(id: match.id, timeout: timeout)
-                return
+            self.startScan()
+            let deadline = Date().addingTimeInterval(timeout)
+            while Date() < deadline {
+                if let match = self.discovered.first(where: { $0.id == self.rememberedPanelID }) ?? self.discovered.first {
+                    self.stopScan()
+                    try await self.performConnect(id: match.id, timeout: timeout)
+                    return
+                }
+                try await Task.sleep(nanoseconds: 300_000_000)
             }
-            try await Task.sleep(nanoseconds: 300_000_000)
+            self.stopScan()
+            throw PanelLinkError.notFound
         }
-        stopScan()
-        throw PanelLinkError.notFound
     }
 
     public func connect(id: UUID, timeout: TimeInterval = 12) async throws {
+        try await oneConnectAtATime {
+            if self.state == .connected {
+                if self.peripheral?.identifier == id { return }
+                await self.disconnect()
+            }
+            try await self.performConnect(id: id, timeout: timeout)
+        }
+    }
+
+    /// Connection attempts must not overlap: a second one would take over the
+    /// first one's peripheral and continuations, and its failure would tear
+    /// down a link that had just come up. Later callers wait their turn.
+    private func oneConnectAtATime(_ body: @escaping @MainActor () async throws -> Void) async throws {
+        while let running = connectAttempt { _ = try? await running.value }
+        let attempt = Task { @MainActor in
+            defer { self.connectAttempt = nil }
+            try await body()
+        }
+        connectAttempt = attempt
+        try await attempt.value
+    }
+
+    private func performConnect(id: UUID, timeout: TimeInterval) async throws {
         try await waitForPoweredOn()
         guard let p = peripherals[id] ?? central.retrievePeripherals(withIdentifiers: [id]).first else {
             throw PanelLinkError.notFound
@@ -145,12 +173,14 @@ public final class PanelLink: NSObject, ObservableObject {
             state = .connected
             connectedName = p.name
             rememberedPanelID = id
-            let info = try await request(PanelProtocol.deviceInfoRequest(), timeout: 4)
-            deviceInfo = PanelDeviceInfo(response: info)
         } catch {
             cleanUp()
             central.cancelPeripheralConnection(p)
             throw error
+        }
+        // Size info is nice to have; a panel that doesn't answer is still usable.
+        if let info = try? await request(PanelProtocol.deviceInfoRequest(), timeout: 4) {
+            deviceInfo = PanelDeviceInfo(response: info)
         }
     }
 
@@ -349,6 +379,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             connectContinuation?.resume()
             connectContinuation = nil
         }
@@ -356,6 +387,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             connectContinuation?.resume(throwing: error ?? PanelLinkError.notFound)
             connectContinuation = nil
         }
@@ -363,6 +395,9 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         MainActor.assumeIsolated {
+            // A late callback for a link already given up on must not tear
+            // down the one that replaced it.
+            guard peripheral == self.peripheral else { return }
             let wasConnected = state == .connected
             cleanUp()
             if wasConnected { onUnexpectedDisconnect?() }
@@ -371,6 +406,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             if let error {
                 discoverContinuation?.resume(throwing: error)
                 discoverContinuation = nil
@@ -386,6 +422,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             for ch in service.characteristics ?? [] {
                 if ch.uuid == CBUUID(string: PanelProtocol.writeCharacteristic) { writeChar = ch }
                 if ch.uuid == CBUUID(string: PanelProtocol.notifyCharacteristic) {
@@ -406,6 +443,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             if let error {
                 writeContinuation?.resume(throwing: error)
             } else {
@@ -417,6 +455,7 @@ extension PanelLink: CBCentralManagerDelegate, CBPeripheralDelegate {
 
     nonisolated public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         MainActor.assumeIsolated {
+            guard peripheral == self.peripheral else { return }
             guard let data = characteristic.value, let waiter = notifyWaiter else { return }
             if waiter(data) { finishNotify(.success(data)) }
         }

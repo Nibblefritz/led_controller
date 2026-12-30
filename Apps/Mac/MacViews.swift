@@ -743,7 +743,12 @@ struct PanelViewInner: View {
                         Text(p.name)
                         Text("\(p.rssi) dBm").font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Use this panel") { Task { try? await link.connect(id: p.id) } }
+                        Button("Use this panel") {
+                            Task {
+                                try? await link.connect(id: p.id)
+                                controller.refreshNow() // resend the picture, which also clears old errors
+                            }
+                        }
                     }
                 }
             }
