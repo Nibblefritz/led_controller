@@ -27,6 +27,26 @@ final class NewYearTests: XCTestCase {
         XCTAssertEqual(NewYearCountdown.target(at: date(2027, 1, 1, 0, 10), calendar: cal), date(2028, 1, 1))
     }
 
+    /// The year on the panel is always the one being counted down to, and
+    /// stays the same through midnight.
+    func testShowsTheComingYear() {
+        for year in [2026, 2027, 2030] {
+            let next = year + 1
+            for now in [date(year, 1, 1, 0, 10), date(year, 7, 4), date(year, 12, 29, 17), date(year, 12, 31, 20), date(year, 12, 31, 23, 59, 30), date(next, 1, 1, 0, 0, 5)] {
+                let target = NewYearCountdown.target(at: now, calendar: cal)
+                XCTAssertEqual(cal.component(.year, from: target), next)
+                let shown = NewYearRenderer.clip(NewYearClip(start: now, target: target), calendar: cal).frames
+                // The celebration clip restarts at midnight, so compare from there.
+                let left = max(0, target.timeIntervalSince(now))
+                XCTAssertTrue(shown[0] == NewYearRenderer.frame(remaining: left, year: next))
+                XCTAssertFalse(shown.last! == NewYearRenderer.frame(remaining: left, year: year))
+                if left > 0 {
+                    XCTAssertFalse(shown[0] == NewYearRenderer.frame(remaining: left, year: year), "the year is visible")
+                }
+            }
+        }
+    }
+
     func testTakesOverOnNewYearsEveDespiteNightMode() {
         XCTAssertEqual(decide(date(2026, 12, 31, 19, 59)), .weather)
         XCTAssertEqual(decide(date(2026, 12, 31, 20)), .newYear)

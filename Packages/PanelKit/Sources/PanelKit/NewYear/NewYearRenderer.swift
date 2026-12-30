@@ -83,9 +83,16 @@ public enum NewYearRenderer {
         drawBall(&img, cx: 16 + (dropX - 16) * glide, cy: topY, phase: glide > 0 ? Int((remaining * 5).rounded(.up)) : seconds)
 
         let days = seconds / 86400, h = seconds / 3600 % 24, m = seconds / 60 % 60, s = seconds % 60
-        let label = days > 0 ? "\(days) DAY\(days == 1 ? "" : "S")" : "TO \(year)"
-        img.text(label, centerX: 16, y: 15, color: RGB(120, 170, 255))
-        if days == 0 && h == 0 {
+        let blue = RGB(120, 170, 255)
+        if days > 0 {
+            // Three rows: the year, the days, the time.
+            img.text("TO \(year)", centerX: 16, y: 13, color: blue)
+            img.text("\(days) DAY\(days == 1 ? "" : "S")", centerX: 16, y: 19, color: gold)
+            img.text("\(pad(h)):\(pad(m)):\(pad(s))", centerX: 16, y: 26, color: gold)
+            return img
+        }
+        img.text("TO \(year)", centerX: 16, y: 15, color: blue)
+        if h == 0 {
             // Under an hour there's room for bigger digits.
             let minutes = pad(m), secs = pad(s)
             img.text(minutes, x: 3, y: 23, font: .large, color: gold)
