@@ -16,6 +16,10 @@ iPixel Color panel), replacing the stock iPixel Color app.
   any game by hand, which beats everything. A "today's scores" view shows four
   games at a time with team abbreviations in team colours. Goals and
   touchdowns by your teams get a short celebration.
+- **New Year's Eve ball drop**: the ball at the top with the time left until
+  January 1; at 10 seconds it slides down its pole beside big numbers, then
+  fireworks. It comes on by itself on December 31 (8 PM by default). *Test from
+  30 seconds* on the Mac's New Year's page runs it against a pretend clock.
 - **Schedule** (on the Mac): picked game, then followed team's game, then
   night mode (panel off), then something just sent from the phone, then an idle
   playlist of weather, scores and the saved pictures you switch on. A live game keeps the panel
