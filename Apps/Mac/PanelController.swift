@@ -41,8 +41,12 @@ final class PanelController: ObservableObject {
     private var weatherFetchedAt: Date?
     private var finalSeenAt: [String: Date] = [:]
     private var lastScores: [String: (Int, Int)] = [:]
-    private var celebrationQueue: [PixelAnimation] = []
+    /// Waiting celebrations. A goal lamp names its game and only plays
+    /// while that game is the one on the panel.
+    private var celebrationQueue: [(anim: PixelAnimation, hold: TimeInterval, gameID: String?)] = []
     private var celebrationUntil: Date?
+    /// While set, a goal lamp test is on the panel and the schedule waits.
+    @Published private(set) var goalLampTestUntil: Date?
     private var lastUploaded: Data?
     private var panelPoweredOn: Bool?
     private var releaseDeadline: Date?
@@ -124,6 +128,11 @@ final class PanelController: ObservableObject {
         // A slow download must not hold up the last minutes to midnight.
         if !(decision.content == .newYear && isNearMidnight) { await refreshData() }
         guard newYearTest == nil else { return }
+        if let until = goalLampTestUntil {
+            if until > Date() { return }
+            goalLampTestUntil = nil
+            lastUploaded = nil
+        }
         if let deadline = releaseDeadline, Date() > deadline {
             // The phone never said it finished; take the panel back.
             releasedToPhone = false
@@ -151,14 +160,17 @@ final class PanelController: ObservableObject {
             return
         }
         celebrationUntil = nil
-        if case .game = d.content, let party = celebrationQueue.first {
-            celebrationQueue.removeFirst()
-            d.reason = "Celebrating!"
-            decision = d
-            preview = party
-            await push(party, force: true)
-            celebrationUntil = Date().addingTimeInterval(Double(party.totalDuration) / 1000 * 2)
-            return
+        if case .game(let shown) = d.content {
+            celebrationQueue.removeAll { $0.gameID != nil && $0.gameID != shown }
+            if let party = celebrationQueue.first {
+                celebrationQueue.removeFirst()
+                d.reason = party.gameID == nil ? "Celebrating!" : "Goal!"
+                decision = d
+                preview = party.anim
+                await push(party.anim, force: true)
+                celebrationUntil = Date().addingTimeInterval(party.hold)
+                return
+            }
         }
         celebrationQueue.removeAll()
 
@@ -324,11 +336,20 @@ final class PanelController: ObservableObject {
             defer { lastScores[g.id] = scores }
             guard settings.celebrations, g.state == .live, let before = lastScores[g.id] else { continue }
             for (team, delta) in [(g.away.team, scores.0 - before.0), (g.home.team, scores.1 - before.1)] where delta > 0 {
+                // Hockey: whoever scores gets the goal lamp, but only while
+                // their game fills the panel.
+                if g.league == .nhl {
+                    if decision.content == .game(g.id) {
+                        celebrationQueue.append((ScoreboardRenderer.goalLamp(team: team), ScoreboardRenderer.goalLampSeconds, g.id))
+                    }
+                    continue
+                }
                 let mine = settings.followedTeams.contains { $0.league == team.league && $0.espnID == team.espnID }
                 guard mine else { continue }
                 Task {
                     let logo = await logos.logo(for: team)
-                    celebrationQueue.append(ScoreboardRenderer.celebration(team: team, logo: logo, kind: .from(league: team.league, points: delta)))
+                    let party = ScoreboardRenderer.celebration(team: team, logo: logo, kind: .from(league: team.league, points: delta))
+                    celebrationQueue.append((party, Double(party.totalDuration) / 1000 * 2, nil))
                 }
             }
         }
@@ -398,6 +419,28 @@ final class PanelController: ObservableObject {
             await push(anim, force: true)
             phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
         }
+    }
+
+    // MARK: Goal lamp test
+
+    /// Puts a team's goal lamp up for as long as a real goal would, then
+    /// hands the panel back to the schedule.
+    func testGoalLamp(_ team: Team) {
+        let lamp = ScoreboardRenderer.goalLamp(team: team)
+        goalLampTestUntil = Date().addingTimeInterval(ScoreboardRenderer.goalLampSeconds)
+        decision = SchedulerDecision(content: decision.content, reason: "Testing the \(team.abbreviation) goal lamp")
+        preview = lamp
+        Task {
+            await push(lamp, force: true)
+            try? await Task.sleep(nanoseconds: UInt64(ScoreboardRenderer.goalLampSeconds * 1_000_000_000) + 200_000_000)
+            await tick()
+        }
+    }
+
+    func stopGoalLampTest() {
+        goalLampTestUntil = nil
+        lastUploaded = nil
+        Task { await tick() }
     }
 
     // MARK: New Year's

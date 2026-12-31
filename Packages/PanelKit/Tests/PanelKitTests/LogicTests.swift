@@ -264,4 +264,33 @@ extension Game {
         g.eventID = id
         return g
     }
+
+    func testGoalLampColor() {
+        func lamp(_ c: String, _ a: String?) -> RGB {
+            Team(league: .nhl, espnID: "x", abbreviation: "X", name: "X", color: c, alternateColor: a).goalLampColor
+        }
+        // A usable primary is kept, at full brightness.
+        let utah = lamp("6CACE4", "010101")
+        XCTAssertEqual(utah.maxChannel, 255)
+        XCTAssertGreaterThan(utah.b, utah.r)
+        // Navy primary glows blue rather than vanishing.
+        let navy = lamp("041E42", "C8102E")
+        XCTAssertEqual(navy.maxChannel, 255)
+        XCTAssertGreaterThan(navy.b, navy.r)
+        // Red primary falls to the alternate: Montreal blue, Calgary gold.
+        let mtl = lamp("C41230", "013A81")
+        XCTAssertGreaterThan(mtl.b, mtl.r)
+        let cgy = lamp("DD1A32", "F1BE48")
+        XCTAssertGreaterThan(cgy.g, cgy.b)
+        // White primary skips to the alternate.
+        XCTAssertGreaterThan(lamp("FFFFFF", "00843D").g, 200)
+        // Red and white only: the next colour along, orange.
+        XCTAssertEqual(lamp("CE1126", "FFFFFF"), RGB(255, 105, 0))
+        XCTAssertEqual(lamp("CC0000", "000000"), RGB(255, 105, 0))
+    }
+
+    func testGoalLampAnimates() {
+        let anim = ScoreboardRenderer.goalLamp(team: Team(league: .nhl, espnID: "1", abbreviation: "UTA", name: "Utah Mammoth", color: "6CACE4"))
+        XCTAssertGreaterThan(Set(anim.frames.map(\.pixels)).count, 8)
+    }
 }

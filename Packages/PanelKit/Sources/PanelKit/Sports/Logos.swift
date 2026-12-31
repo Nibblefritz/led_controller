@@ -89,21 +89,23 @@ public enum HandDrawnLogos {
     static let grids: [String: Grid] = {
         var g: [String: Grid] = [:]
 
-        // Utah Mammoth: front-on mammoth head, rock blue with white tusks.
-        let mammoth = Grid(palette: ["b": RGB(105, 170, 230), "d": RGB(40, 85, 150), "k": RGB(10, 10, 20), "w": RGB(245, 245, 245)], rows: [
-            "...ddddddd...",
-            "..dbbbbbbbd..",
-            ".dbbbbbbbbbd.",
-            "ddbbbbbbbbbdd",
-            "ddbkbbbbbkbdd",
-            "ddbbbbbbbbbdd",
-            ".d.bbbbbbb.d.",
-            "..w.bbbbb.w..",
-            ".w...bbb...w.",
-            ".w...bbb...w.",
-            "..w..bbb..w..",
-            "...ww.b.ww...",
-            "......b......",
+        // Utah Mammoth: side-on head facing right, a snowy peak for a crown,
+        // black body in a mountain-blue outline, white tusk curling under.
+        // Black would be off on the LEDs, so the body is a very dark navy.
+        let mammoth = Grid(palette: ["b": RGB(110, 175, 230), "k": RGB(22, 26, 40), "w": RGB(245, 245, 245)], rows: [
+            ".......b.....",
+            "......bwb....",
+            "....bbwwwb...",
+            "..bbwwwkwwb..",
+            "bbwwwkkkwwwb.",
+            "bwwkkkkkkkwb.",
+            ".bkkkkkbkkkb.",
+            ".bkkkkkkkbkb.",
+            "..bkkkkkkbkb.",
+            "...bkkkkbbkb.",
+            "....bwbb.bkbw",
+            ".....bww.bkbw",
+            ".......wwwww.",
         ])
         g["nhl:UTA"] = mammoth
         g["nhl:UTAH"] = mammoth

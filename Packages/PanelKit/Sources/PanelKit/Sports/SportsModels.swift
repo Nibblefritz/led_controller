@@ -57,7 +57,60 @@ public struct Team: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+extension Team {
+    /// The colour a goal lamp spins in: the team's primary colour, unless it
+    /// is red or white (or too grey to show), then the next usable colour in
+    /// their palette. Teams with nothing but red, white and black get the
+    /// hue next to red on the spectrum, a hot orange.
+    public var goalLampColor: RGB {
+        let palette = [color, alternateColor].compactMap { $0.flatMap(RGB.init(hex:)) }
+        if let c = palette.first(where: { $0.isLampFriendly }) { return c.lampBright }
+        return RGB(255, 105, 0)
+    }
+}
+
 extension RGB {
+    /// Hue in degrees, saturation and value from 0 to 1.
+    var hsv: (h: Double, s: Double, v: Double) {
+        let r = Double(r) / 255, g = Double(g) / 255, b = Double(b) / 255
+        let hi = max(r, g, b), lo = min(r, g, b), d = hi - lo
+        var h = 0.0
+        if d > 0 {
+            if hi == r { h = 60 * (g - b) / d } else if hi == g { h = 60 * ((b - r) / d + 2) } else { h = 60 * ((r - g) / d + 4) }
+            if h < 0 { h += 360 }
+        }
+        return (h, hi == 0 ? 0 : d / hi, hi)
+    }
+
+    init(hue: Double, saturation s: Double, value v: Double) {
+        let c = v * s, hp = hue.truncatingRemainder(dividingBy: 360) / 60
+        let x = c * (1 - abs(hp.truncatingRemainder(dividingBy: 2) - 1))
+        let (r, g, b): (Double, Double, Double)
+        switch hp {
+        case ..<1: (r, g, b) = (c, x, 0)
+        case ..<2: (r, g, b) = (x, c, 0)
+        case ..<3: (r, g, b) = (0, c, x)
+        case ..<4: (r, g, b) = (0, x, c)
+        case ..<5: (r, g, b) = (x, 0, c)
+        default: (r, g, b) = (c, 0, x)
+        }
+        let m = v - c
+        self.init(r: Int(((r + m) * 255).rounded()), g: Int(((g + m) * 255).rounded()), b: Int(((b + m) * 255).rounded()))
+    }
+
+    /// Not white, grey, black or red.
+    var isLampFriendly: Bool {
+        let (h, s, v) = hsv
+        if s < 0.3 || v < 0.1 { return false }
+        return !(h < 15 || h >= 345)
+    }
+
+    /// Full brightness with the hue kept, so even navy glows like a lamp.
+    var lampBright: RGB {
+        let (h, s, _) = hsv
+        return RGB(hue: h, saturation: max(0.55, s), value: 1)
+    }
+
     var isGrayish: Bool {
         let lo = min(r, g, b)
         return Int(maxChannel) - Int(lo) < 20 && maxChannel < 140

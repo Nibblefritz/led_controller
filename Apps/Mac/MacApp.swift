@@ -90,9 +90,10 @@ struct MenuBarPanel: View {
             Text(controller.decision.reason).font(.headline)
             ConnectionBadge()
             PlaylistPicker()
-            if controller.phoneHoldUntil != nil || controller.pickedGameID != nil || controller.newYearPinned || controller.newYearTest != nil {
+            if controller.phoneHoldUntil != nil || controller.pickedGameID != nil || controller.newYearPinned || controller.newYearTest != nil || controller.goalLampTestUntil != nil {
                 Button("Resume schedule") {
                     controller.pick(nil)
+                    controller.stopGoalLampTest()
                     controller.resumeSchedule()
                 }
             }

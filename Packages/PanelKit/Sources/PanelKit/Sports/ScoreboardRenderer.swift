@@ -143,4 +143,63 @@ public enum ScoreboardRenderer {
         }
         return PixelAnimation(frames: frames, delays: Array(repeating: 125, count: frames.count))
     }
+
+    /// How long a goal lamp stays up before the game comes back.
+    public static let goalLampSeconds: TimeInterval = 9
+
+    /// A spinning goal lamp in the scoring team's lamp colour: a glass dome
+    /// on its housing, beams sweeping the dark, and a flashing GOAL. One
+    /// revolution; the panel loops it.
+    public static func goalLamp(team: Team) -> PixelAnimation {
+        let lamp = team.goalLampColor
+        let frameCount = 16
+        let (cx, cy) = (16.0, 22.0) // the bulb, where the beams start
+        var frames: [PixelImage] = []
+        for f in 0..<frameCount {
+            let theta = Double(f) / Double(frameCount) * 2 * .pi
+            let facing = cos(theta) // 1 when the reflector points at us
+            var img = PixelImage(fill: lamp.scaled(0.05 + 0.2 * max(0, facing)))
+
+            // Two opposite beams turning around the bulb, upper half only.
+            for y in 0..<Int(cy) {
+                for x in 0..<32 {
+                    let dx = Double(x) - cx, dy = Double(y) - cy
+                    let a = atan2(-dy, dx) // 0 = right, pi/2 = straight up
+                    var best = 0.0
+                    for beam in [theta, theta + .pi] {
+                        var d = abs(remainder(a - beam, 2 * .pi))
+                        d = min(d, 2 * .pi - d)
+                        best = max(best, 1 - d / 0.38)
+                    }
+                    guard best > 0 else { continue }
+                    let dist = (dx * dx + dy * dy).squareRoot()
+                    img.blend(x, y, lamp, alpha: min(1, best * 0.95 * (1.25 - dist / 28)))
+                }
+            }
+
+            // Housing.
+            img.fillRect(x: 9, y: 27, w: 14, h: 4, RGB(55, 55, 65))
+            img.fillRect(x: 9, y: 26, w: 14, h: 1, RGB(100, 100, 112))
+            img.fillRect(x: 11, y: 31, w: 10, h: 1, RGB(35, 35, 42))
+
+            // Dome, with the reflector's hot spot sliding across it.
+            let spot = cx + 5 * sin(theta)
+            for y in 17...25 {
+                for x in 9...22 {
+                    let nx = (Double(x) + 0.5 - cx) / 6.6, ny = (Double(y) + 0.5 - 26) / 9
+                    guard nx * nx + ny * ny <= 1 else { continue }
+                    let near = max(0, 1 - abs(Double(x) + 0.5 - spot) / 3.5) * (0.35 + 0.65 * max(0, facing))
+                    var c = lamp.scaled(0.62 + 0.38 * near)
+                    if near > 0.6 { c = c.mixed(with: .white, (near - 0.6) * 1.6) }
+                    img.set(x, y, c)
+                }
+            }
+            img.set(13, 19, lamp.mixed(with: .white, 0.7)) // glint on the glass
+
+            let word = f % 8 < 4 ? lamp : RGB.white
+            img.text("GOAL", centerX: 16, y: 2, font: .large, color: word)
+            frames.append(img)
+        }
+        return PixelAnimation(frames: frames, delays: Array(repeating: 70, count: frameCount))
+    }
 }

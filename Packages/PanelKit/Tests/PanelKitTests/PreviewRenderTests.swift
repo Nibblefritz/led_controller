@@ -82,6 +82,10 @@ final class PreviewRenderTests: XCTestCase {
         try write(multi, "multi-score")
         try write(ScoreboardRenderer.celebration(team: uta, logo: logo(uta), kind: .goal), "celebrate-goal")
         try write(ScoreboardRenderer.celebration(team: sf, logo: logo(sf), kind: .touchdown), "celebrate-td")
+        try write(ScoreboardRenderer.goalLamp(team: uta), "goal-lamp-uta")
+        try write(ScoreboardRenderer.goalLamp(team: col), "goal-lamp-col")
+        try write(ScoreboardRenderer.goalLamp(team: Team(league: .nhl, espnID: "17", abbreviation: "DET", name: "Detroit Red Wings", color: "CE1126", alternateColor: "FFFFFF")), "goal-lamp-det")
+        try write(PixelAnimation(still: logo(uta)), "logo-mammoth", scale: 16)
         try write(ScoreboardRenderer.single(g(sea, dal, .live, (0, 3)), awayLogo: LogoStore.fallback(for: sea), homeLogo: logo(dal)), "game-fallback-logo")
     }
 

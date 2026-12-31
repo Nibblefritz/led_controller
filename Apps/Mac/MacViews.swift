@@ -41,6 +41,9 @@ struct NowShowingView: View {
                             if controller.newYearTest != nil {
                                 Button("Stop test") { controller.stopNewYearTest() }
                             }
+                            if controller.goalLampTestUntil != nil {
+                                Button("Stop goal lamp test") { controller.stopGoalLampTest() }
+                            }
                         }
                     }
                 }
@@ -672,6 +675,9 @@ struct ScheduleView: View {
                 Stepper("Show a followed team's game \(controller.settings.pregameMinutes) min before it starts",
                         value: $controller.settings.pregameMinutes, in: 0...180, step: 5)
                 Toggle("Celebrate when a followed team scores", isOn: $controller.settings.celebrations)
+                Text("Hockey goals light a goal lamp in the scoring team's colour whenever that game fills the panel.")
+                    .font(.caption).foregroundStyle(.secondary)
+                GoalLampTestRow()
             }
             Section("Today's scores view") {
                 ForEach(League.allCases) { l in
@@ -691,6 +697,39 @@ struct ScheduleView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Schedule")
+    }
+}
+
+/// Picks an NHL team and puts its goal lamp on the panel.
+struct GoalLampTestRow: View {
+    @EnvironmentObject var controller: PanelController
+    @State private var teamID: Team.ID?
+
+    var nhlTeams: [Team] { (controller.teams[.nhl] ?? []).sorted { $0.name < $1.name } }
+
+    /// Your first followed hockey team, else the first in the list.
+    var team: Team? {
+        let all = nhlTeams
+        if let id = teamID, let t = all.first(where: { $0.id == id }) { return t }
+        return controller.settings.followedTeams.first { $0.league == .nhl } ?? all.first
+    }
+
+    var body: some View {
+        HStack {
+            Picker("Goal lamp", selection: Binding(get: { team?.id }, set: { teamID = $0 })) {
+                ForEach(nhlTeams) { t in Text(t.name).tag(Team.ID?.some(t.id)) }
+            }
+            if let team {
+                Circle().fill(Color(team.goalLampColor)).frame(width: 12, height: 12)
+            }
+            if controller.goalLampTestUntil != nil {
+                Button("Stop") { controller.stopGoalLampTest() }
+            } else {
+                Button("Test goal lamp") { if let team { controller.testGoalLamp(team) } }
+                    .disabled(team == nil)
+            }
+        }
+        .task { await controller.loadTeamsIfNeeded() }
     }
 }
 
