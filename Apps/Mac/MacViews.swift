@@ -16,7 +16,14 @@ struct NowShowingView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(controller.decision.reason).font(.title2.weight(.semibold))
                         ConnectionBadge()
-                        PlaylistPicker()
+                        HStack {
+                            PlaylistPicker()
+                            GamePicker()
+                        }
+                        if !controller.skippedGameIDs.isEmpty {
+                            Text("Your team's game is set aside for what you chose. Resume schedule to bring it back.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         if let note = controller.lastUploadNote {
                             Text(note).font(.caption).foregroundStyle(.secondary)
                         }
@@ -29,7 +36,7 @@ struct NowShowingView: View {
                         }
                         HStack {
                             Button("Refresh now") { controller.refreshNow() }
-                            if controller.phoneHoldUntil != nil {
+                            if controller.phoneHoldUntil != nil || !controller.skippedGameIDs.isEmpty {
                                 Button("Resume schedule") { controller.resumeSchedule() }
                             }
                             if controller.pickedGameID != nil {
@@ -52,6 +59,9 @@ struct NowShowingView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle("Now showing")
+        .task {
+            for league in League.allCases where controller.games[league] == nil { await controller.fetchGames(league) }
+        }
     }
 }
 
@@ -267,7 +277,7 @@ struct SportsView: View {
                         Text("No games loaded for \(league.title) yet.").foregroundStyle(.secondary)
                     }
                 }
-                Text("Picking a game overrides everything until it ends (or you pick none).")
+                Text("Picking a game overrides everything until it ends, you pick none, or you choose a playlist or picture.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding()
@@ -479,7 +489,7 @@ struct PlaylistEditor: View {
                     .controlSize(.large)
                 }
             }
-            Text("When no followed team is playing and night mode is off, the panel cycles through the playing playlist.")
+            Text("The panel cycles through the playing playlist when no followed team is playing and night mode is off. Choosing a playlist (or showing an item) puts a game that's on now aside; later games still take over.")
                 .foregroundStyle(.secondary)
             List {
                 ForEach($playlist.items) { $item in
@@ -489,6 +499,24 @@ struct PlaylistEditor: View {
                         Spacer()
                         Stepper("\(item.seconds) s", value: $item.seconds, in: 5...600, step: 5)
                             .frame(width: 140)
+                        Button {
+                            controller.showNow(item.kind)
+                        } label: { Image(systemName: "play.fill") }
+                        .buttonStyle(.borderless)
+                        .help("Show this on the panel now")
+                        Button {
+                            let id = item.id
+                            playlist.items.removeAll { $0.id == id }
+                        } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless)
+                        .help("Remove from this playlist")
+                    }
+                    .contextMenu {
+                        Button("Show now") { controller.showNow(item.kind) }
+                        Button("Remove from playlist", role: .destructive) {
+                            let id = item.id
+                            playlist.items.removeAll { $0.id == id }
+                        }
                     }
                 }
                 .onMove { playlist.items.move(fromOffsets: $0, toOffset: $1) }
@@ -520,7 +548,7 @@ struct PlaylistEditor: View {
                 }
                 .fixedSize()
             }
-            Text("Drag to reorder. Select and press Delete to remove. Today's scores are skipped when there are no games.")
+            Text("Drag to reorder. ▶ shows an item now, ⊖ removes it. Today's scores are skipped when there are no games.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(24)
@@ -564,6 +592,52 @@ struct PlaylistPicker: View {
         }
         .pickerStyle(.menu)
         .fixedSize()
+    }
+}
+
+/// Puts any loaded game on the panel, over everything else.
+struct GamePicker: View {
+    @EnvironmentObject var controller: PanelController
+
+    var body: some View {
+        Menu(controller.pickedGameID == nil ? "Show a game" : "Showing a game") {
+            if controller.pickedGameID != nil {
+                Button("Stop showing the picked game") { controller.pick(nil) }
+                Divider()
+            }
+            ForEach(League.allCases) { league in
+                let list = (controller.games[league] ?? []).sorted(by: GamePicker.order)
+                if !list.isEmpty {
+                    Section(league.title) {
+                        ForEach(list) { g in
+                            Button {
+                                controller.pick(g)
+                            } label: {
+                                if controller.pickedGameID == g.id {
+                                    Label(label(g), systemImage: "checkmark")
+                                } else {
+                                    Text(label(g))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if League.allCases.allSatisfy({ (controller.games[$0] ?? []).isEmpty }) {
+                Text("No games loaded yet")
+            }
+        }
+        .fixedSize()
+    }
+
+    func label(_ g: Game) -> String {
+        "\(g.away.team.abbreviation) @ \(g.home.team.abbreviation) · \(g.statusLine())"
+    }
+
+    /// Live games first, then upcoming, then finals.
+    static func order(_ a: Game, _ b: Game) -> Bool {
+        func rank(_ g: Game) -> Int { g.state == .live ? 0 : (g.state == .pre ? 1 : 2) }
+        return rank(a) != rank(b) ? rank(a) < rank(b) : a.date < b.date
     }
 }
 

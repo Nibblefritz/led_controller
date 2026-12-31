@@ -23,7 +23,9 @@ iPixel Color panel), replacing the stock iPixel Color app.
 - **Schedule** (on the Mac): picked game, then followed team's game, then
   night mode (panel off), then something just sent from the phone, then an idle
   playlist of weather, scores and the saved pictures you switch on. A live game keeps the panel
-  on past night mode until the final.
+  on past night mode until the final. Choosing a playlist or showing something
+  by hand sets aside the game on now (games later still take over); *Resume
+  schedule* brings it back.
 
 The Mac is the always-on driver. The phone sends things straight to the panel:
 it asks the Mac over Wi-Fi to let go of Bluetooth, uploads, and hands the panel

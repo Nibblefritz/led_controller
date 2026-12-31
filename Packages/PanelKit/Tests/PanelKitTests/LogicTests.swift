@@ -88,6 +88,26 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(decide(now: date(15), games: [], hold: date(16)).content, .phoneHold)
     }
 
+    func testSkippedGameGivesWayToChoiceButLaterGamesStillTakeOver() {
+        let now = date(19, 30)
+        let live = game(col, utah, .live, at: date(19))
+        let later = game(dal, sf, .pre, at: date(21, 30))
+        let input = SchedulerInput(now: now, settings: settings(), games: [live, later], calendar: cal)
+        XCTAssertEqual(Scheduler.takeoverGames(input).map(\.id), [live.id], "only the game on now is set aside")
+
+        var skipped = input
+        skipped.skippedGameIDs = [live.id]
+        XCTAssertEqual(Scheduler.decide(skipped).content, .weather, "the chosen playlist plays")
+        skipped.phoneHoldUntil = date(20)
+        XCTAssertEqual(Scheduler.decide(skipped).content, .phoneHold, "a picture shown by hand stays up")
+
+        skipped.phoneHoldUntil = nil
+        skipped.now = date(21, 15)
+        XCTAssertEqual(Scheduler.decide(skipped).content, .game(later.id), "a game coming up later still takes over")
+        skipped.pickedGameID = live.id
+        XCTAssertEqual(Scheduler.decide(skipped).content, .game(live.id), "picking a skipped game shows it")
+    }
+
     func testPregameWindow() {
         let g = game(col, utah, .pre, at: date(19))
         XCTAssertEqual(decide(now: date(18, 45), games: [g]).content, .game(g.id))

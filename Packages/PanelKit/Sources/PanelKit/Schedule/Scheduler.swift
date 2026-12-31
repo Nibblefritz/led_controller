@@ -26,10 +26,13 @@ public struct SchedulerInput {
     public var phoneHoldUntil: Date?
     /// The New Year's countdown was put up by hand; it beats everything.
     public var newYearPinned: Bool
+    /// Followed-team games the user moved past by choosing a playlist or
+    /// showing something by hand; they don't take over again.
+    public var skippedGameIDs: Set<String>
     public var mediaExists: (UUID) -> Bool
     public var calendar: Calendar
 
-    public init(now: Date, settings: ControllerSettings, games: [Game], pickedGameID: String? = nil, finalSeenAt: [String: Date] = [:], phoneHoldUntil: Date? = nil, newYearPinned: Bool = false, mediaExists: @escaping (UUID) -> Bool = { _ in true }, calendar: Calendar = .current) {
+    public init(now: Date, settings: ControllerSettings, games: [Game], pickedGameID: String? = nil, finalSeenAt: [String: Date] = [:], phoneHoldUntil: Date? = nil, newYearPinned: Bool = false, skippedGameIDs: Set<String> = [], mediaExists: @escaping (UUID) -> Bool = { _ in true }, calendar: Calendar = .current) {
         self.now = now
         self.settings = settings
         self.games = games
@@ -37,6 +40,7 @@ public struct SchedulerInput {
         self.finalSeenAt = finalSeenAt
         self.phoneHoldUntil = phoneHoldUntil
         self.newYearPinned = newYearPinned
+        self.skippedGameIDs = skippedGameIDs
         self.mediaExists = mediaExists
         self.calendar = calendar
     }
@@ -58,7 +62,8 @@ public struct SchedulerDecision: Equatable {
 
 /// Decides what to show. Highest first:
 /// 1. a game picked by hand, 2. a followed team's game (pregame, live, or a
-/// fresh final), 3. night mode (off), 4. something just sent from the phone,
+/// fresh final) unless the user skipped it by choosing something else,
+/// 3. night mode (off), 4. something just sent from the phone,
 /// 5. the playlist that's playing (one of several saved ones).
 ///
 /// The New Year's countdown sits on top of all that when put up by hand. On
@@ -105,15 +110,23 @@ public enum Scheduler {
         return d
     }
 
-    static func decideCore(_ input: SchedulerInput, now: Date, s: ControllerSettings) -> SchedulerDecision {
-        let followedGames = input.games.filter { g in
-            guard s.followedTeams.contains(where: { g.involves($0) }) else { return false }
+    /// Followed-team games that would take over the panel right now (pregame,
+    /// live or a fresh final), leaving out ones the user skipped.
+    public static func takeoverGames(_ input: SchedulerInput) -> [Game] {
+        let now = input.now
+        let s = input.settings
+        return input.games.filter { g in
+            guard !input.skippedGameIDs.contains(g.id), s.followedTeams.contains(where: { g.involves($0) }) else { return false }
             switch g.state {
             case .live: return true
             case .pre: return g.date.timeIntervalSince(now) <= Double(s.pregameMinutes * 60) && g.date.timeIntervalSince(now) > -3 * 3600
             case .final: return input.finalSeenAt[g.id].map { now.timeIntervalSince($0) <= finalLingers } ?? false
             }
         }
+    }
+
+    static func decideCore(_ input: SchedulerInput, now: Date, s: ControllerSettings) -> SchedulerDecision {
+        let followedGames = takeoverGames(input)
         // Live games come first; several at once take turns.
         let live = followedGames.filter { $0.state == .live }
         let pool = live.isEmpty ? followedGames : live

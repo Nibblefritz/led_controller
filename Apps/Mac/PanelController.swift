@@ -25,6 +25,8 @@ final class PanelController: ObservableObject {
     @Published private(set) var lastUploadNote: String?
     @Published var pickedGameID: String?
     @Published private(set) var phoneHoldUntil: Date?
+    /// Followed-team games put aside because something was chosen by hand.
+    @Published private(set) var skippedGameIDs: Set<String> = []
     @Published private(set) var releasedToPhone = false
     @Published var diagnosticsLog: [String] = []
     @Published private(set) var usage: [UsageSection] = []
@@ -139,18 +141,7 @@ final class PanelController: ObservableObject {
             releaseDeadline = nil
         }
 
-        let mediaIDs = Set(library.items.map(\.id))
-        let input = SchedulerInput(
-            now: Date(),
-            settings: settings,
-            games: allGames,
-            pickedGameID: pickedGameID,
-            finalSeenAt: finalSeenAt,
-            phoneHoldUntil: phoneHoldUntil,
-            newYearPinned: newYearPinned,
-            mediaExists: { mediaIDs.contains($0) }
-        )
-        var d = Scheduler.decide(input)
+        var d = Scheduler.decide(schedulerInput())
         if d.pickedGameExpired { pickedGameID = nil }
         if let until = phoneHoldUntil, until <= Date() { phoneHoldUntil = nil }
 
@@ -189,6 +180,29 @@ final class PanelController: ObservableObject {
     }
 
     var allGames: [Game] { games.values.flatMap { $0 } }
+
+    private func schedulerInput(now: Date = Date()) -> SchedulerInput {
+        let mediaIDs = Set(library.items.map(\.id))
+        return SchedulerInput(
+            now: now,
+            settings: settings,
+            games: allGames,
+            pickedGameID: pickedGameID,
+            finalSeenAt: finalSeenAt,
+            phoneHoldUntil: phoneHoldUntil,
+            newYearPinned: newYearPinned,
+            skippedGameIDs: skippedGameIDs,
+            mediaExists: { mediaIDs.contains($0) }
+        )
+    }
+
+    /// Something was chosen by hand (a playlist, or a picture to show now):
+    /// it beats the followed-team games taking over right now, and any game
+    /// picked by hand. Games that start later still take over as usual.
+    private func chooseOverGames() {
+        pickedGameID = nil
+        skippedGameIDs.formUnion(Scheduler.takeoverGames(schedulerInput()).map(\.id))
+    }
 
     func render(_ content: PanelContent) async -> PixelAnimation? {
         switch content {
@@ -381,15 +395,47 @@ final class PanelController: ObservableObject {
 
     func pick(_ game: Game?) {
         pickedGameID = game?.id
-        if game != nil { newYearPinned = false }
+        if let game {
+            // The game you picked replaces whatever was put up by hand.
+            newYearPinned = false
+            phoneHoldUntil = nil
+            skippedGameIDs.remove(game.id)
+        }
         lastUploaded = nil
         Task { await tick() }
     }
 
-    /// Switches the idle rotation to another saved playlist.
+    /// Plays a saved playlist now, over any game on the panel. Choosing the
+    /// one already playing also brings it back over a game.
     func play(playlist id: UUID) {
-        guard settings.playlists.contains(where: { $0.id == id }), settings.activePlaylist?.id != id else { return }
-        settings.activePlaylistID = id
+        guard settings.playlists.contains(where: { $0.id == id }) else { return }
+        chooseOverGames()
+        phoneHoldUntil = nil
+        newYearPinned = false
+        if settings.activePlaylist?.id != id {
+            settings.activePlaylistID = id // saving the settings runs the schedule
+        } else {
+            lastUploaded = nil
+            Task { await tick() }
+        }
+    }
+
+    /// Shows one playlist item now, over any game, for the usual hold time.
+    func showNow(_ kind: PlaylistKind) {
+        if kind == .newYear { pinNewYear(true); return }
+        let content: PanelContent
+        switch kind {
+        case .weather: content = .weather
+        case .multiScore: content = .multiScore
+        case .media(let id): content = .media(id)
+        case .aiUsage: content = .aiUsage
+        case .aiUsageTool(let tool): content = .aiUsageTool(tool)
+        case .newYear: return
+        }
+        Task {
+            if let anim = await render(content) { sendNow(anim) }
+            else { lastError = "Nothing to show for that yet." }
+        }
     }
 
     /// Whether a saved picture is in the playlist that's playing.
@@ -404,6 +450,7 @@ final class PanelController: ObservableObject {
 
     func resumeSchedule() {
         phoneHoldUntil = nil
+        skippedGameIDs = []
         newYearPinned = false
         newYearTest = nil
         lastUploaded = nil
@@ -411,14 +458,14 @@ final class PanelController: ObservableObject {
     }
 
     func sendNow(_ anim: PixelAnimation) {
+        chooseOverGames()
         newYearPinned = false
         newYearTest = nil
         newYearClip = nil
         preview = anim
-        Task {
-            await push(anim, force: true)
-            phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
-        }
+        // Set before uploading so a tick meanwhile doesn't put the playlist back.
+        phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
+        Task { await push(anim, force: true) }
     }
 
     // MARK: Goal lamp test
@@ -622,6 +669,7 @@ final class PanelController: ObservableObject {
             releasedToPhone = false
             releaseDeadline = nil
             newYearPinned = false
+            chooseOverGames()
             phoneHoldUntil = Date().addingTimeInterval(Double(settings.phoneHoldMinutes * 60))
             lastUploaded = nil
             panelPoweredOn = nil
@@ -634,7 +682,11 @@ final class PanelController: ObservableObject {
             return .status(status)
         case .pickGame(let id):
             pickedGameID = id
-            if id != nil { newYearPinned = false }
+            if let id {
+                newYearPinned = false
+                phoneHoldUntil = nil
+                skippedGameIDs.remove(id)
+            }
             if let id, let l = League(rawValue: String(id.split(separator: ":").first ?? "")) {
                 await fetchGames(l)
             }
