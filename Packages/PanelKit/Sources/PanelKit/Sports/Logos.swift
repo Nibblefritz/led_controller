@@ -147,21 +147,22 @@ public enum HandDrawnLogos {
         ])
         g["nhl:VGK"] = vgk
 
-        // Utah Utes: red block U with a white outline.
-        let utes = Grid(palette: ["r": RGB(215, 25, 40), "w": RGB(240, 240, 240)], rows: [
-            "wwwww...wwwww",
-            "wrrrw...wrrrw",
-            "wwrrw...wrrww",
-            ".wrrw...wrrw.",
-            ".wrrw...wrrw.",
-            ".wrrw...wrrw.",
-            ".wrrw...wrrw.",
-            ".wrrw...wrrw.",
-            ".wrrw...wrrw.",
-            ".wrrrw.wrrrw.",
-            "..wrrrwrrrw..",
-            "...wrrrrrw...",
-            "....wwwww....",
+        // Utah Utes: red block U on a white disc, two feathers hanging on the
+        // left. The logo's black ring is the unlit gap around the disc.
+        let utes = Grid(palette: ["r": RGB(215, 25, 40), "w": RGB(240, 240, 240), "g": RGB(120, 120, 130)], rows: [
+            ".....wwwwww..",
+            "..w.wwwwwwww.",
+            ".w.wrrrwwrrrw",
+            "ww.wwrrwwrrww",
+            "wg.wwrrwwrrww",
+            "ww.wwrrwwrrww",
+            "gw.wwrrwwrrww",
+            "ww..wrrrrrrw.",
+            "wgw.wwrrrrww.",
+            "ww.w.wwwwww..",
+            "gw.wg........",
+            ".w.ww........",
+            "....w........",
         ])
         g["ncaaf:UTAH"] = utes
         g["ncaaf:UTA"] = utes
